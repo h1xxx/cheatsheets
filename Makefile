@@ -3,4 +3,4 @@ all:
 
 install:
 	mkdir -p ~/.local/share/cheatsheets
-	cp -a [a-z]* ~/.local/share/cheatsheets/
+	cp -a data/* ~/.local/share/cheatsheets/
