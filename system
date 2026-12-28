@@ -45,6 +45,20 @@ echo 1 > /sys/bus/pci/rescan
 # give write access to usb devices
 echo 'SUBSYSTEM=="usb", MODE="0660", GROUP="plugdev"' > /etc/udev/rules.d/00-usb-permissions.rules
 udevadm control --reload-rules
+udevadm control --reload-rules && udevadm trigger
+
+# give write access to specific usb device
+echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="f0f2", ATTRS{idProduct}=="f073", MODE="0666"' > /etc/udev/rules.d/00-usb-permissions.rules
+udevadm control --reload-rules && udevadm trigger
+
+# find usb device path on /sys and check permissions
+lsusb -t
+BUS_SHORT=1
+PORT_SHORT=6
+cat /sys/bus/usb/devices/${BUS_SHORT]-${PORT_SHORT}/manufacturer
+BUS=001
+DEV=030
+ls -l /dev/bus/usb/${BUS}/${DEV}
 
 
 
@@ -367,6 +381,12 @@ sysbench cpu --cpu-max-prime=1000000 --threads=32 --time=3 run
 sysbench memory --memory-block-size=1M --memory-total-size=1024G --threads=32 --time=3 run
 sysbench threads --thread-yields=10000 --thread-locks=32 --threads=32 --time=3 run
 
+# reload readline config
+bind -f /etc/inputrc
+---
+bind -f ~/.inputrc
+
+
 
 modules
 =======
@@ -448,4 +468,7 @@ pkill -f --signal SIGHUP /usr/sbin/haveged
 
 # send a signal to a process by name and print killed PID
 pkill -ef --signal SIGHUP /usr/sbin/haveged
+
+# see parents of a process id
+pstree -s 666
 

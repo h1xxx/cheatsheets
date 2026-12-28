@@ -101,6 +101,9 @@ if crowd[idx].Name == needle {
 	fmt.Println("Found noting: ", idx)
 }
 
+# sort integers in descending order
+sort.Sort(sort.Reverse(sort.IntSlice(days)))
+
 
 
 interfaces

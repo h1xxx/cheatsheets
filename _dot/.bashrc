@@ -42,6 +42,7 @@ alias du='du -hs'
 alias df='df -h'
 alias free='free -h'
 alias psgrep='ps aux | grep'
+alias weather='curl https://wttr.in/?MFq'
 
 dusort() { du -h "${@}" | sort -h ;}
 

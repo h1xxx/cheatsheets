@@ -277,6 +277,14 @@ df.insert(1, 'new_col', values)
 df = df[['col2', 'col1', 'col3']]
 
 
+# rename values in one column
+df['country_code'] = df['country_code'].replace('GB', 'UK')
+---
+df['country_code'] = df['country_code'].replace({'GB': 'UK'})
+---
+df.loc[df['country_code'] == 'GB', 'country_code'] = 'UK'
+
+
 
 sort
 ====

@@ -2,12 +2,22 @@ images
 ======
 
 # create image file
-qemu-img create -f raw file_name 15G
+qemu-img create -f raw disk.img 15G
 ---
-qemu-img create -f qcow2 file_name 15G
+qemu-img create -f qcow2 disk.img 15G
 
 # convert image from vmware to qcow
-qemu-img convert -c -p -O qcow2 vmname.vmdk vmname.qcow2
+qemu-img convert -c -p -O qcow2 disk.vmdk disk.qcow2
+
+# show info on disk image file
+qemu-img info disk.img
+
+# reclaim unsued space from the qcow2 image (include image compression)
+dd if=/dev/zero of=/zero.bin bs=1M status=progress;        # inside VM
+sync && rm /zero.bin                                       # inside VM
+poweroff                                                   # inside VM 
+qemu-img convert -O qcow2 disk.qcow2 -c disk_shrunk.qcow2  # on VM host
+mv disk_shrunk.qcow2 disk.qcow2                            # on VM host
 
 
 
@@ -66,6 +76,34 @@ virsh net-undefine default
 
 # list configured networks
 virsh net-list --all
+
+# add vnc server to a headless VM
+virsh destroy vm1
+virsh edit vm1
+    <graphics type='vnc' port='-1' autoport='yes' listen='127.0.0.1'/>
+    <video>
+      <model type='vga'/>
+    </video>
+virsh start vm1
+ss -tlnp | grep qemu
+# on host remote host:
+ssh -N -L 5900:127.0.0.1:5900 user@ssh_server
+vncviewer 127.0.0.1:5900
+
+# add a rescue disk
+virsh destroy vm1
+virsh edit vm1
+    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+      <source file='/var/lib/libvirt/images/debian.iso'/>
+      <target dev='sdb' bus='sata'/>
+      <readonly/>
+    </disk>
+    <os>
+      <type arch='x86_64' machine='pc-q35-7.2'>hvm</type>
+      <boot dev='cdrom'/>
+      <boot dev='hd'/>
+    </os>
 
 
 

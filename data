@@ -1,0 +1,14 @@
+graphs
+======
+
+# gnuplot one-liner for data with dates
+gnuplot -p -e "set datafile separator ','; set xdata time; set timefmt '%Y-%m-%d'; plot for [c in 'DE ES FR GB IT PL UA US'] 'data.csv' using 2:(\$3 eq c ? \$1 : 1/0) with lines title c"
+
+
+
+stats
+=====
+
+# aggregate data for column 2,3, sum from column 1, input and output w/o headers
+mlr --hi --ho --tsv stats1 -a sum -f 1 -g 4,5 data.tsv
+

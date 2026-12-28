@@ -55,6 +55,22 @@ aria
 --bt-load-saved-metadata=true
 --allow-overwrite=true
 
+# download a torrent just from a known peer
+HASH=abc
+IP=1.1.1.1
+PORT=1337
+aria2c \
+  --enable-dht=false \
+  --enable-dht6=false \
+  --disable-ipv6=true \
+  --enable-peer-exchange=false \
+  --bt-enable-lpd=false \
+  --seed-time=0 \
+  -l - \
+  --log-level=debug \
+  "magnet:?xt=urn:btih:${HASH}&x.pe=${IP}:${PORT}"
+
+
 
 # github.com/anacrolix/torrent
 # ============================

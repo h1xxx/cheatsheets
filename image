@@ -84,3 +84,7 @@ fbi -a -d /dev/fb0
 # delete any exif data from a file, create backup
 exiftool -all= file.txt
 
+# create comic books out of dirs with images named 01.jpg, 02.jpg etc
+zip conan.cbz conan/*.jpg
+---
+for d in conan_0*; do zip $d.cbz $d/*.jpg; done

@@ -12,6 +12,13 @@ help test
 misc
 ====
 
+# store many lines of grep args in a variable
+audio_args=(
+  -e Discograph -e PMEDIA -e songs
+  -e z3k -e vtwin88cube -e album
+)
+grep -Ei "${audio_args[@]}" file.txt
+
 # loop n number of times
 for i in {0..10}; do echo ${i}; done
 for ((n=0;n<10;n++)); do echo ${i}; done
@@ -114,7 +121,20 @@ echo "anything" | { grep e || :; } | head
 
 # append to array while using 'while read'
 grep_args=()
-while read -r count ip; do
-  args+="-e ' ${ip} ' "
-done <<< "${ip_count_list}"
-
+while read -r count hash; do
+  grep_args+=(-e  " ${hash} ")
+done <<< "${hash_count}"
+grep "${grep_args[@]}" file.txt
+---
+shopt -s lastpipe
+grep_args=()
+echo "${hash_count}" | while read -r count hash; do
+  grep_args+=(-e  " ${hash} ")
+done
+grep "${grep_args[@]}" file.txt
+---
+grep_args=()
+while read -r count hash; do
+  grep_args+=(-e  " ${hash} ")
+done < <(echo"${hash_count}")
+grep "${grep_args[@]}" file.txt

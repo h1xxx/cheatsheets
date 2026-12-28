@@ -2,7 +2,7 @@ basic commands
 ==============
 
 # list hosts in inventory
-ansible all -i inventory   --list-hosts
+ansible all --list-hosts
 
 # ping all hosts configured in /etc/ansible/hosts
 ansible all -m ping

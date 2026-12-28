@@ -24,3 +24,11 @@ nm libonetwo.a
 # view all undefined externally objects in a static lib
 nm --undefined-only libonetwo.a
 
+
+
+misc
+====
+
+# count lines of code
+cloc src/
+

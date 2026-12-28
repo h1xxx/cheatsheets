@@ -9,6 +9,9 @@ systemctl list-units --type=service
 # list running services
 systemctl --type=service --state=running
 
+# check if systemd user sessions are running
+systemctl status systemd-user-sessions.service
+
 
 
 service unit file [Service]

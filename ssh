@@ -69,6 +69,9 @@ ssh -v -p 22 -N -R 8080:192.168.1.1:80 host1
 # local port forward
 ssh -N -L local_port:destination_server_ip:remote_port user@ssh_server
 
+# create a socks5 proxy on host1
+ssh -D 8080 -N -C host1
+
 # connect to a remote router (exposed on localhost:8080, access via proxy)
 ssh -v -N -L 8080:192.168.1.1:80 host1
 mitmproxy -p 8081 -H '/Host/192.168.1.1'
@@ -110,4 +113,15 @@ issues
 ssh -T root@host1 uptime
 ---
 ssh -n -t root@host1 uptime
+
+
+
+sshfs
+=====
+
+# mount remote dir
+sshfs -p 22 host1://home/user1 user1_dir
+
+# umount remote dir
+fusermount -u ws_bitt_hgst_12tb
 

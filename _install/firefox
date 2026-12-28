@@ -1,0 +1,3 @@
+# add startpage as default search engine url
+https://www.startpage.com/sp/search?query=%s
+

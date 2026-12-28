@@ -45,6 +45,9 @@ iptodot() {
 }
 iptodot 2886758500
 
+# check if net interface exists
+[ -d /sys/class/net/wlan1 ] && echo exists
+
 
 
 scripts

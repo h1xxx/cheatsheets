@@ -95,6 +95,11 @@ stat -c %s file1
 # get file size (without new line)
 stat --printf=%s file1
 
+# find multiple file extensions
+find . -type f -regex '.*\.\(log\|tmp\|bak\)$'
+---
+find . -type f \( -name '*.log' -o -name '*.tmp' -o -name '*.bak' \)
+
 
 
 binary
@@ -237,6 +242,10 @@ pv infile > outfile
 tar c source_dir | pv | tar x -C dest_dir
 
 # copy files preserving directory structure
+cp -a --parents */*/source_dir target_dir
+---
+find . -type f -path '*/*/dir1' -print0 | rsync -av --files-from=- --from0 --relative . /home/dest_path/
+---
 rsync -rv --include '*/' --include '*.zst' --exclude '*' source_dir/ target_dir/
 
 # move files preserving directory structure
@@ -253,6 +262,12 @@ truncate -s 5G file1
 
 # securely remove a file
 shred file.txt
+
+# do a full unison sync scanning file contents
+unison --fastcheck false
+
+# calculate checksum hashes for all files in dir
+find . -type f ! -name "sha256sums.txt" -print0 | sort -z | xargs -0 sha256sum > sha256sums.txt
 
 
 
@@ -328,6 +343,9 @@ find -newer file1.log -type f
 # find suid binaries
 find /bin /sbin /usr -perm -4000
 
+# find with an extended regex
+find . -type d -regextype egrep -regex '.*cap_[0-9a-f]{4}'
+
 
 
 encoding
@@ -354,7 +372,7 @@ echo $'\xed\xe5 \xed\xe0\xe9\xe4\xe5\xed' | iconv -f 'Windows-1251'
 vifm
 ====
 
-# keys' and commands' list
+# vifm keys' and commands' list
 t		select (tag) a file
 v , av		visual mode for selecting files
 ggVG<enter>	select (tag) all files in a pane

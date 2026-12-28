@@ -170,6 +170,12 @@ task _unique projects
 # specify that a task is more important if it belongs to the 'pr1' project
 task config urgency.user.project.pr1.coefficient 2.0
 
+# allow specifying lower task urgency with +someday
+task config urgency.user.tag.someday.coefficient -5.0
+
+# specify lower urgency for a task
+task 1 modify +someday
+
 
 
 tags

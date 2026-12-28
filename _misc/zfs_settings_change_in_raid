@@ -1,0 +1,103 @@
+change zfs settings in a raid setup
+===================================
+
+Step 1: Verify Current Status
+
+zpool status pg_data
+
+You should see a mirror with vdd and vde.
+
+
+
+Step 2: Break the Mirror
+
+Remove one drive (e.g., vde) from the pool.
+
+zpool detach pg_data /dev/vde
+
+Now pg_data is running only on vdd (ashift=9).
+
+
+
+Step 3: Create a Temporary New Pool
+
+Create a new pool on the freed drive (vde) using the correct ashift=12 and your optimized settings (recordsize=8K).
+
+zpool create -o ashift=12 -m /mnt/pg_data_new \
+  -O compression=zstd-1 \
+  -O atime=off \
+  -O recordsize=8K \
+  -O logbias=throughput \
+  -O xattr=sa \
+  pg_data_new /dev/vde
+
+
+
+Step 4: Initial Data Copy (Live)
+
+You can do the bulk of the copying while Postgres is still running.
+
+# 1. Take a snapshot of the old pool
+zfs snapshot -r pg_data@migrate_part1
+
+# 2. Send it to the new pool, define settings so they're not transferred
+zfs send -R pg_data@migrate_part1 | pv | zfs receive -F -o recordsize=8K -o compression=zstd-1 -x mountpoint pg_data_new
+
+This might take a while depending on disk speed. Postgres is still online.
+
+
+
+Step 5: The Switchover (Downtime Required)
+
+Now you need to stop Postgres to sync the final changes and swap the pools.
+
+systemctl stop postgresql
+
+Take a final snapshot:
+
+zfs snapshot -r pg_data@migrate_final
+
+Send the incremental changes:
+
+--- - zfs send -R -i pg_data@migrate_part1 pg_data@migrate_final |      zfs receive -F pg_data_new
+zfs send -R -i pg_data@migrate_part1 pg_data@migrate_final | pv | zfs receive -F -o recordsize=8K -o compression=zstd-1 -x mountpoint pg_data_new
+
+This should be very fast since it only copies data changed since Step 4.
+
+
+
+Step 6: Swap the Pools
+
+Destroy the old (bad) pool:
+
+zpool destroy pg_data
+
+Rename the new pool to the old name:
+
+zpool export pg_data_new
+zpool import -d /dev pg_data_new pg_data
+
+Fix the mountpoint (if needed):
+
+zfs set mountpoint=/mnt/pg_data pg_data
+
+
+
+Step 7: Restore Redundancy
+
+Now pg_data is ashift=12, but it only has one disk (vde). Add vdd back to it.
+
+zpool attach pg_data /dev/vde /dev/vdd
+
+ZFS will now "Resilver" (copy data) from vde to vdd. This happens in the background. You can monitor it with zpool status.
+
+
+
+Step 8: Start Postgres
+
+systemctl start postgresql
+
+
+Important: Update Ansible
+
+

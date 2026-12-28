@@ -60,6 +60,10 @@ done
 array=( 1 2 3 4 5)
 array=( $(shuf -e "${array[@]}") )
 
+# make array with unique values
+array=( 1 2 3 4 5 5 5 1)
+sorted_unique=($(printf '%s\n' "${array[@]}" | sort -u))
+
 # get a random number from array
 i=$(( ${RANDOM} % 3 ))
 echo ${array[$i]}

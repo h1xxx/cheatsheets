@@ -10,3 +10,6 @@ group1:
     host1:
       http_port: 80
 
+# list all hosts
+ansible all --list-hosts
+

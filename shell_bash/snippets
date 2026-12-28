@@ -17,13 +17,28 @@ networking
 # get local ip address
 ip -o a | grep -e "^.*: w" -e "^.*: e" | head -n1 | awk '{print $4}'
 
+# generate random ip address
+ip="$((RANDOM%254+1)).$((RANDOM%254+1)).$((RANDOM%254+1)).$((RANDOM%254+1))"
+
+# check if directory exists on a remote host
+host="user@remote_host"
+dir="/path/to/directory"
+ssh -q "${host}" "[ -d "${dir}" ]" && exit_code=0 || exit_code=$?
+if [ ${exit_code} -eq 0 ]; then
+  echo "Directory "${dir}" exists on ${host}."
+elif [ ${exit_code} -eq 1 ]; then
+  echo "Directory "${dir}" does not exist on ${host}."
+else
+  echo "Failed to connect via SSH, or another error occurred (Exit code: ${exit_code})."
+fi
+
 
 
 scripts
 =======
 
 # check if root
-[ "$((UID))" -ne 0 ] && echo "Please run as root" && exit 1
+[ "$((UID))" -ne 0 ] && echo "please run as root. exiting." && exit 1
 
 
 

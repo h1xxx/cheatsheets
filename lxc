@@ -1,6 +1,9 @@
 commands
 ========
 
+# start a container
+lxc-start -n cnt1
+
 # exec command in the container without starting the container
 lxc-execute -n lnx -P /tmp/ -- /bin/bash
 ---

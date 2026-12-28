@@ -44,3 +44,16 @@ go mod graph
 # explain the need for a dependency
 go mod why github.com/spf13/cobra
 
+# update all dependencies
+go get -u
+go mod tidy
+---
+go get -u ./...
+go mod tidy
+
+# check for known vulnerabilities
+govulncheck
+
+# test just one function
+go test -v internal/*/* -run FunctionToTest
+

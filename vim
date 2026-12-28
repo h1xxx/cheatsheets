@@ -31,6 +31,14 @@ strings
 # # replace double spaces in next 10 lines
 :.,+10 s/  \+/ /g
 
+# delete current function/paragraph
+da}
+---
+daB
+---
+va}V -> d
+vaBV -> d
+
 
 
 files

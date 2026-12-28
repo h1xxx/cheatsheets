@@ -75,6 +75,9 @@ rev
 ---
 sed '/\n/!G;s/\(.\)\(.*\n\)/&\2\1/;//D;s/.//'
 
+# pass a variable to awk
+awk -v OFS='\t' -v ip="${ip}" '$2 == ip'
+
 
 
 remove
@@ -147,6 +150,9 @@ join -o '0,1.1,2.2' file1 file 2
 # 1.1	the first field of first file
 # 2.2	the second field of the second file
 
+# full outer join with missing values filled with 0
+LC_ALL=C join -a 1 -a 2 -e 0 -o 0,1.2,2.2 file1.txt file2.txt
+
 # combine already sorted files
 sort -m file1 file2
 
@@ -166,10 +172,10 @@ awk '(NR==FNR) { a[NR]=$0 } (NR != FNR) { for (i in a) { print $0 a[i] } }' file
 misc
 ====
 
-# justify text - limit each paragraph to 72 chars
-fmt -w 72 file.txt
+# justify text - wrap each line after 80 chars
+fmt -w 80 file.txt
 ---
-fold -w 72 file.txt
+fold -s -w 80 file.txt
 
 # custom date format
 date +%Y-%m-%d_%H:%M:%S
@@ -202,6 +208,9 @@ sort -c file1.txt
 
 # convert txt to pdf
 libreoffice --convert-to "pdf" file.txt
+
+# pretty print csv file (from csvkit pkg)
+csvlook file.csv
 
 
 
@@ -258,6 +267,12 @@ awk '{for(i=3;i<=NF;++i)print $i}'
 
 # print lines with number in first and third column greater than 7 and 8
 awk '$1 > 7 && $3 > 8'
+
+# print lines with specific regex value '-' not in nth column
+awk '$28 !~ /-/' file.tsv
+
+# print lines with specific string value '-' not equal to nth column
+awk '$28 != "-"'
 
 # print lines between empty lines containing string1
 awk '/string1/{printf $0 RS}' RS='\n\n' file1.txt
@@ -340,7 +355,7 @@ sed '/str1\|str2/!d' file
 sed '\|str1|d' file
 
 # delete empty lines
-sed '/^\s\*$/d'
+sed '/^\s*$/d'
 
 # delete all non alphanumeric and non ascii characters
 sed 's/[^a-zA-Z0-9]//g'
@@ -547,6 +562,8 @@ seq 10 | jq -s add/length
 
 # find lines only in file1
 comm -23 file1 file2
+---
+join -v 1 file1 file2
 
 # find lines only in file2
 comm -13 file1 file2
@@ -594,6 +611,9 @@ cat -n file_name | sort -uk2 | sort -n | cut -f2-
 
 # use tab as line separator in awk
 awk -F '\t' file1.txt
+
+# change order of columns in a tab separated file
+awk -F'\t' -v OFS='\t' '{print $2, $1}'
 
 # calculate hash for each line of text (fast)
 perl -MDigest::MD5 -nle 'print Digest::MD5::md5_hex($_), ":", $_' < file.in >> file.out
@@ -670,4 +690,12 @@ dos2unix file.txt > file.out
 tr < file.txt -d '\r' > file.out
 ---
 awk -v RS='\r\n' '{print ,}' file.txt > file.out
+
+
+
+numbers
+=======
+
+# calculate average from a list of numbers
+echo -e '1\n2\n3\n4' | awk '{sum+=$1; count++} END {printf "%.2f\n", sum/count}'
 

@@ -99,3 +99,9 @@ read -r a b c <<<$(echo 1 2 3) ; echo "$a $b $c"
 # get string length
 echo ${#string_var1}
 
+# place a tab character in a string
+echo a$'\t'b
+---
+TAB=$'\t'
+echo "a${TAB}b"
+

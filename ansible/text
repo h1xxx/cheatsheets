@@ -60,6 +60,17 @@ text
     - { host: 'db1.lan', db: db1, user: db1, pass: 'pass123' }
     - { host: 'db2.lan', db: db2, user: db2, pass: 'pass123' }
 
+# configure a file
+- name: configure avahi-daemon
+  lineinfile:
+    path: /etc/avahi/avahi-daemon.conf
+    regexp: "{{ item.re }}"
+    line: "{{ item.line }}"
+  loop:
+    - { re: '^#?publish-workstation=.*', line: 'publish-workstation=yes'}
+    - { re: '^#?use-ipv6=.*', line: 'use-ipv6=no'}
+  notify: restart avahi-daemon
+
 # replace multiple lines in a config file
 all:
   vars:
@@ -121,4 +132,9 @@ all:
           connectionattempts 10
           identityfile /root/.ssh/id_ed25519
     create: true
+
+# split a string with a delimeter
+- name: get specific element after split
+  debug:
+    msg: "{{ my_string.split(',')[0] }}"
 

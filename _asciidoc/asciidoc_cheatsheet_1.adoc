@@ -1,0 +1,397 @@
+// Enable keyboard shortcuts
+:experimental:
+
+:toc: macro
+:toc-title: Summary
+:toclevels: 3
+
+ifndef::env-github[:icons: font]
+ifdef::env-github[]
+:status:
+:outfilesuffix: .adoc
+:caution-caption: :fire:
+:important-caption: :exclamation:
+:note-caption: :paperclip:
+:tip-caption: :bulb:
+:warning-caption: :warning:
+endif::[]
+
+:back_to_top_target: top-target
+:back_to_top_label: ⬆ Back to top
+:back_to_top: <<{back_to_top_target},{back_to_top_label}>>
+
+[#{back_to_top_target}]
+= [Cheatsheet] Asciidoctor rendering in GitHub
+
+toc::[]
+
+== Table of Contents (TOC)
+
+Configuration :
+
+----
+:toc: macro
+:toc-title: Summary
+:toclevels: 3
+----
+
+Render :
+
+----
+toc::[]
+----
+
+{back_to_top}
+
+== Paragraphs
+
+=== Line breaks
+
+----
+Rubies are red, +
+Topazes are blue.
+----
+
+Rubies are red, +
+Topazes are blue.
+
+{back_to_top}
+
+== Emphasis
+
+----
+bold *constrained* & **un**constrained
+
+italic _constrained_ & __un__constrained
+
+bold italic *_constrained_* & **__un__**constrained
+----
+
+bold *constrained* & **un**constrained
+
+italic _constrained_ & __un__constrained
+
+bold italic *_constrained_* & **__un__**constrained
+
+----
+monospace `constrained` & ``un``constrained
+
+monospace bold `*constrained*` & ``**un**``constrained
+
+monospace italic `_constrained_` & ``__un__``constrained
+
+monospace bold italic `*_constrained_*` & ``**__un__**``constrained
+----
+
+monospace `constrained` & ``un``constrained
+
+monospace bold `*constrained*` & ``**un**``constrained
+
+monospace italic `_constrained_` & ``__un__``constrained
+
+monospace bold italic `*_constrained_*` & ``**__un__**``constrained
+
+=== Marks and Custom Styling (does not work with GitHub)
+
+----
+Werewolves are allergic to #cassia cinnamon#.
+
+Did the werewolves read the [.small]#small print#?
+
+Where did all the [.underline]#cores# run off to?
+
+We need [.line-through]#ten# make that twenty VMs.
+
+[.big]##O##nce upon an infinite loop.
+----
+
+Werewolves are allergic to #cassia cinnamon#.
+
+Did the werewolves read the [.small]#small print#?
+
+Where did all the [.underline]#cores# run off to?
+
+We need [.line-through]#ten# make that twenty VMs.
+
+[.big]##O##nce upon an infinite loop.
+
+{back_to_top}
+
+== Lists
+
+----
+. One
+. Two
+. Three
+----
+
+. One
+. Two
+. Three
+
+----
+* Edgar Allen Poe
+* Sheri S. Tepper
+* Bill Bryson
+----
+
+* Edgar Allen Poe
+* Sheri S. Tepper
+* Bill Bryson
+
+----
+* level 1
+** level 2
+*** level 3
+* level 1
+----
+
+* level 1
+** level 2
+*** level 3
+* level 1
+
+{back_to_top}
+
+== Images
+
+----
+image::https://github.githubassets.com/images/modules/logos_page/Octocat.png[Octocat]
+----
+
+image::https://github.githubassets.com/images/modules/logos_page/Octocat.png[Octocat]
+
+----
+.An Octocat
+[#img-octocat]
+[caption="Link to image: ",link=https://github.githubassets.com/images/modules/logos_page/Octocat.png]
+image::https://github.githubassets.com/images/modules/logos_page/Octocat.png[Sunset,265,221]
+----
+
+.An Octocat
+[#img-octocat]
+[caption="Link to image: ",link=https://github.githubassets.com/images/modules/logos_page/Octocat.png]
+image::https://github.githubassets.com/images/modules/logos_page/Octocat.png[Sunset,265,221]
+
+{back_to_top}
+
+== Videos
+
+----
+video::https://youtu.be/Bjw6N7bjzf4?t=97[youtube]
+----
+
+video::https://youtu.be/Bjw6N7bjzf4?t=97[youtube]
+
+== Tables
+
+----
+[%header,format=csv]
+|===
+Artist,Track,Genre
+Baauer,Harlem Shake,Hip Hop
+The Lumineers,Ho Hey,Folk Rock
+|===
+----
+
+[%header,format=csv]
+|===
+Artist,Track,Genre
+Baauer,Harlem Shake,Hip Hop
+The Lumineers,Ho Hey,Folk Rock
+|===
+
+== Admonition
+
+----
+NOTE: An admonition paragraph draws the reader's attention to
+auxiliary information.
+Its purpose is determined by the label
+at the beginning of the paragraph.
+----
+
+NOTE: An admonition paragraph draws the reader's attention to auxiliary information. Its purpose is determined by the label at the beginning of the paragraph.
+
+----
+TIP: Pro tip...
+----
+
+TIP: Pro tip...
+
+----
+IMPORTANT: Don't forget...
+----
+
+IMPORTANT: Don't forget...
+
+----
+WARNING: Watch out for...
+----
+
+WARNING: Watch out for...
+
+----
+CAUTION: Ensure that...
+----
+
+CAUTION: Ensure that...
+
+----
+[NOTE]
+====
+An admonition block may contain complex content.
+
+A list
+
+- one
+- two
+- three
+
+Another paragraph.
+====
+----
+
+[NOTE]
+====
+An admonition block may contain complex content.
+
+A list
+
+- one
+- two
+- three
+
+Another paragraph.
+====
+
+== Blockquote
+
+----
+[quote, Charles Lutwidge Dodgson, 'Mathematician and author, also known as https://en.wikipedia.org/wiki/Lewis_Carroll[Lewis Carroll]']
+____
+If you don't know where you are going, any road will get you there.
+____
+----
+
+[quote, Charles Lutwidge Dodgson, 'Mathematician and author, also known as https://en.wikipedia.org/wiki/Lewis_Carroll[Lewis Carroll]']
+____
+If you don't know where you are going, any road will get you there.
+____
+
+{back_to_top}
+
+== Code
+
+=== Inline
+
+----
+I think you should use an `<addr>` element here instead.
+----
+
+I think you should use an `<addr>` element here instead.
+
+=== Syntax Highlighting
+
+----
+```javascript
+function fancyAlert(arg) {
+  if(arg) {
+    $.facebox({div:'#foo'})
+  }
+}
+```
+----
+
+```javascript
+function fancyAlert(arg) {
+  if(arg) {
+    $.facebox({div:'#foo'})
+  }
+}
+```
+
+=== Code block with title & callouts (ex. 1)
+
+....
+.file.xml
+[source,xml]
+----
+<section>
+  <title>Section Title</title> <\!--1-->
+</section>
+----
+<1> The section title is required.
+....
+
+.file.xml
+[source,xml]
+----
+<section>
+  <title>Section Title</title> <!--1-->
+</section>
+----
+<1> The section title is required.
+
+=== Code block with title & callouts (ex. 2)
+
+----
+.file.rb
+```ruby
+require 'sinatra' // \<1>
+
+get '/hi' do // \<2>
+  "Hello World!" // \<3>
+end
+```
+<1> Library import
+<2> URL mapping
+<3> HTTP response body
+----
+
+.file.rb
+```ruby
+require 'sinatra' // <1>
+
+get '/hi' do // <2>
+  "Hello World!" // <3>
+end
+```
+<1> Library import
+<2> URL mapping
+<3> HTTP response body
+
+{back_to_top}
+
+== Keyboard
+
+|===
+|Shortcut |Purpose
+
+|kbd:[F11]
+|Toggle fullscreen
+
+|kbd:[Ctrl+T]
+|Open a new tab
+
+|kbd:[Ctrl+Shift+N]
+|New incognito window
+
+|kbd:[\ ]
+|Used to escape characters
+
+|kbd:[Ctrl+\]]
+|Jump to keyword
+
+|kbd:[Ctrl + +]
+|Increase zoom
+|===
+
+{back_to_top}
+
+== Resources
+
+* https://asciidoctor.org/
+* https://asciidoctor.org/docs/asciidoc-syntax-quick-reference/
+* https://docs.asciidoctor.org/asciidoc/latest/macros/keyboard-macro/
+
+{back_to_top}

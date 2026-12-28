@@ -10,3 +10,11 @@ shell
     chdir: /home/spotifyd/spotifyd
     creates: /etc/letsencrypt/.registered
 
+# execute shell command with /bin/bash
+- name: register certbot
+  shell: |
+    certbot -n register --agree-tos
+    touch /etc/letsencrypt/.registered
+  args:
+    executable: /bin/bash
+

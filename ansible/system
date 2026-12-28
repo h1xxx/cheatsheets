@@ -97,6 +97,37 @@ users
   loop:
     - root
     - user1
+---
+- name: get user info
+  ansible.builtin.user:
+    name: user1
+  check_mode: yes
+  register: user_info
+- name: display UID, GID, home dir, shell, etc.
+  ansible.builtin.debug:
+    msg: "{{ user_info }}"
+
+# create a user info dictionary for multiple users
+- name: get info for multiple users
+  ansible.builtin.user:
+    name: "{{ item }}"
+  check_mode: yes
+  register: users_info
+  loop:
+    - user1
+    - user2
+  
+- name: create user info dictionary
+  ansible.builtin.set_fact:
+    user_ids: "{{ user_ids | default({}) | combine({item.item: {'uid': item.uid, 'gid': item.group}}) }}"
+  loop: "{{ users_info.results }}" 
+  
+- name: display all UIDs and GIDs
+  ansible.builtin.debug:
+    msg: "{{ user_ids[item.user] }}"
+  loop:
+    - { user: user1 }
+    - { user: user2 }
 
 # get info on group gid
 - getent:

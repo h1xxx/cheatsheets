@@ -6,9 +6,11 @@ import (
 	"encoding/binary"
 	"encoding/hex"
 	"fmt"
+	"log"
 	"net"
 	"os"
 	"regexp"
+	"sync"
 	"strconv"
 	"syscall"
 	"time"
@@ -22,7 +24,68 @@ var reHttp = regexp.MustCompile(`^https?`)
 var reNumbers = regexp.MustCompile(`^[0-9.,-/–$£:'&#\\%@*+=÷×!~^]*$`)
 var rePunct = regexp.MustCompile(`[.,:]`)
 
+type visitor struct {
+        mu          sync.Mutex // Protects only this visitor's data
+        count       int
+        windowStart time.Time
+        bannedUntil time.Time
+}
+
 func main() {
+        x := []int{1, 2, 3}
+
+        y := []int{1, 2}
+        y = append(y, 3)
+
+        fmt.Println(x, y)
+
+        x4 := append(x, 4)
+        x5 := append(x, 5)
+        x6 := append(x, 6)
+        fmt.Println(x4, x5, x6)
+
+        y4 := append(y, 4)
+        y5 := append(y, 5)
+        y6 := append(y, 6)
+        fmt.Println(y4, y5, y6)
+
+        y = append(y, 4)
+        y = append(y, 5)
+        y = append(y, 6)
+        fmt.Println(y)
+
+	os.Exit(0)
+ 
+	log.Println("creaing map")
+	// 10m
+	ips := make(map[int32]*visitor, 10000000)
+	log.Println("adding entries to map")
+
+	var mu  sync.RWMutex
+	// 10m
+	for i := 0; i < 10000000; i++ {
+		mu.Lock()
+		var v visitor
+		v.count += 1
+		v.windowStart = time.Now()
+		ips[int32(i)] = &v
+		mu.Unlock()
+	}
+
+	log.Println("deleting")
+
+	// 10m
+	for i := 0; i < 10000000; i++ {
+		mu.Lock()
+		delete(ips, int32(i))
+		mu.Unlock()
+	}
+
+	log.Println("done creaing map")
+
+	time.Sleep(100 * time.Second)
+
+	os.Exit(0)
 	arr := []int{1, 2, 3, 4, 5}
 	for i, el := range arr {
 		fmt.Println(len(arr), i, el)

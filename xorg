@@ -44,6 +44,9 @@ xmodmap -e "keycode 0x42 = Escape"
 xmodmap -e "keycode 0x42 = Caps_Lock"
 xmodmap -e "add lock = Caps_Lock"
 
+# screen grap / capture
+flameshot
+
 
 
 fonts

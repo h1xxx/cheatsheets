@@ -53,6 +53,15 @@ mpv --display-tags=none --playlist=list.lst
 # list drm modes
 mpv --drm-mode=help
 
+# create key shortcuts in ~/.config/mpv/input.conf to move currently played file
+Alt+1 run "/bin/sh" "-c" "mkdir -p \"$(dirname \"$1\")/dir1\" && mv \"$1\" \"$(dirname \"$1\")/dir1/\"" "mpv-sh" "${path}"; show-text "Moved to dir1"
+Alt+2 run "/bin/sh" "-c" "mkdir -p \"$(dirname \"$1\")/dir2\" && mv \"$1\" \"$(dirname \"$1\")/dir2/\"" "mpv-sh" "${path}"; show-text "Moved to dir2"
+Alt+3 run "/bin/sh" "-c" "mkdir -p \"$(dirname \"$1\")/dir3\" && mv \"$1\" \"$(dirname \"$1\")/dir3/\"" "mpv-sh" "${path}"; show-text "Moved to dir3"
+Alt+d run "/bin/sh" "-c" "mkdir -p \"$(dirname \"$1\")/dir_del\" && mv \"$1\" \"$(dirname \"$1\")/dir_del/\"" "mpv-sh" "${path}"; playlist-next; show-text "Moved to dir_del"
+
+# play without debug info from bluetooth
+mpv your_file.mp3 2> >(grep --line-buffered -v "bluealsa-pcm.c" >&2)
+
 
 
 ffmpeg
@@ -84,6 +93,13 @@ ffmpeg -i video.mkv -map 0:v subs.srt
 
 # extract subtitles from a video file, last digit is a subtitle stream
 ffmpeg -i video.mkv -map 0:s:0 subs.srt
+
+# re-encode video with H.265/HEVC, keep original audio
+# presets: ultrafast, fast, medium, slow, veryslow (slower = better compression)
+ffmpeg -i input.mkv -c:v libx265 -preset medium -c:a copy output.mkv
+
+# split file into smaller 20 minute files
+ffmpeg -i input.mkv -c copy -map 0 -segment_time 00:20:00 -f segment part%03d.mkv
 
 
 
@@ -137,4 +153,7 @@ subliminal download -l en movie.mkv
 
 # update (refresh) kodi library
 kodi-send --action="UpdateLibrary(video)"
+
+# split mkv file based on size (from mkvtoolnix)
+mkvmerge -o output.mkv --split size:3G input.mkv
 

@@ -191,9 +191,6 @@ visitors --output text access.log
 ---
 goaccess --geoip-database=/usr/share/GeoIP/GeoLite2-City.mmdb access.log
 
-# limit video download quality to 1080p
-youtube-dl -f bestvideo[height<=?1080]+bestaudio/best
-
 # extract chm file into html files
 extract_chmLib <chmfile> <outdir>
 
@@ -228,6 +225,7 @@ curl https://api6.ipify.org
 python3 -m http.server 80
 
 
+
 firefox
 =======
 
@@ -237,4 +235,27 @@ browser.urlbar.update2.engineAliasRefresh = true
 https://leta.mullvad.net/search?q=%s&engine=google
 https://leta.mullvad.net/search?q=%s&engine=bing
 browser.urlbar.update2.engineAliasRefresh = false
+
+
+
+yt-dlp (youtube downloader)
+===========================
+
+# limit video download quality/resolution to 1080p
+yt-dlp -f 'bestvideo[height<=?1080]+bestaudio/best' "${url}"
+
+# download video with a cookie (cp ~/.config/chromium to a container)
+yt-dlp --cookies-from-browser chromium --js-runtimes=node --remote-components ejs:github "${url}"
+
+# download videos without re-downloading; records the downloaded IDs
+yt-dlp --download-archive yt.archive "${url}"
+
+# download links from a file
+yt-dlp -a links.lst
+
+# rate limit all the downloads
+yt-dlp -t sleep -a links.lst
+
+# all options combined
+yt-dlp -t sleep -f 'bestvideo[height<=?1080]+bestaudio/best' --cookies-from-browser chromium --js-runtimes=node --remote-components ejs:github --download-archive yt.archive -a links.lst
 

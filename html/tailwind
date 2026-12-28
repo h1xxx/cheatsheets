@@ -7,6 +7,9 @@ mx-auto max-w-screen-lg
 # center the element
 flex justify-center items-center
 
+# center the text
+text-center
+
 # hide element on screen sizes smaller than md
 max-md:hidden
 
@@ -39,6 +42,16 @@ tracking-tight
   <div class="self-start">Second row, first column (top-aligned)</div>
   <div class="self-start">Second row, second column (top-aligned)</div>
 </div>
+
+# don't break lines on whitespace
+whitespace-nowrap
+
+# don't break lines around hyphens
+<p>
+  This is a <span class="whitespace-nowrap">long-term</span> project.
+</p>
+---
+long&#8209;term
 
 
 

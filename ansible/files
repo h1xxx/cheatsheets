@@ -22,6 +22,7 @@ tasks:
   copy:
     src: files/wireguard/    # note the '/' <-- !!!
     dest: /etc/wireguard
+    mode: preserve
 
 # copy contents of a dir to the host (fast even for large amount of files)
 - name: copy wireguard config files
@@ -34,6 +35,16 @@ tasks:
     perms: false
     checksum: true
     recursive: true
+
+- name: copy only directory structure
+  synchronize:
+    src: /path/to/local/dir/
+    dest: /path/to/remote/dir/
+    rsync_opts:
+      - "--include=*/"
+      - "--include=*/*"
+      - "--exclude=/*"
+      - "--prune-empty-dirs"
 
 # copy/sync files on remote machine (locally)
 - name: copy wireguard config files
@@ -48,6 +59,14 @@ tasks:
   template:
     src: somefile.j2
     dest: /etc/httpd/conf.d/{{ vhost }}
+
+# drop .j2 suffix when copying template to multiple destinations
+- name: template multiple files
+  template:
+    src: "{{ item }}"
+    dest: "/etc/myapp/{{ item | basename | regex_replace('\\.j2$', '') }}"
+  with_fileglob:
+    - templates/*.j2
 
 # change permissions
 - name: change file ownership, group and permissions

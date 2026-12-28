@@ -94,3 +94,21 @@ misc
 # execute reboot command on all host
 ansible host_group1 -a 'shutdown -r now'
 
+# import and execute multiple other playbook files
+- name: Run first playbook
+  import_playbook: playbook1.yml
+- name: Run second playbook
+  import_playbook: playbook2.yml
+
+# iterate over elements in a nested list
+- name: Display user and their groups
+  debug:
+    msg: "User {{ item.0.name }} is in group {{ item.1 }}"
+  loop: "{{ users | subelements('groups') }}"
+
+# show changed status based on stdout
+- name: enforce apparmor profiles
+  command: aa-enforce /etc/apparmor.d/usr.sbin.unbound
+  register: enforce_result
+  changed_when: "'already in enforce mode' not in enforce_result.stdout"
+

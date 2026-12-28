@@ -92,7 +92,7 @@ podman inspect cnt1
 # show info about the container
 podman stats cnt1
 
-# show logs from the container
+# show stdout from the container program
 podman logs cnt1
 
 # print more information on a command

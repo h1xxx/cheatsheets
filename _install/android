@@ -126,6 +126,15 @@ fastboot flashing lock
 
 
 
+lineage os install pixel 3a
+============================
+
+adb reboot bootloader
+fastboot boot twrp-3.7.1_12-1-sargo.img
+adb sideload lineage/lineage-22.2-20250927-nightly-sargo-signed.zip
+
+
+
 lineage xperia xz2 compact
 ==========================
 
