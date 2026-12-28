@@ -2,11 +2,12 @@ package main
 
 import (
 	"bufio"
+	"errors"
 	"fmt"
 	"os"
 	fp "path/filepath"
-	"sort"
 	str "strings"
+	"unicode/utf8"
 )
 
 type itemT struct {
@@ -27,13 +28,8 @@ type argsT struct {
 	filesFixed    []string
 }
 
-type posT struct {
-	start int
-	end   int
-}
-
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == "-h" {
+	if len(os.Args) > 1 && (os.Args[1] == "-h" || os.Args[1] == "--help") {
 		printHelp()
 		os.Exit(0)
 	}
@@ -62,7 +58,7 @@ func main() {
 func checkFile(file string) {
 	var section string
 	var i, emptyCount int
-	var isSection, parStart bool
+	var isUnderline, parStart bool
 
 	fd, err := os.Open(file)
 	errExit(err)
@@ -74,31 +70,20 @@ func checkFile(file string) {
 		line := input.Text()
 
 		// every file must start with section title
-		if i == 1 {
-			if len(line) == 0 {
-				msg := "line 1: can't be empty\n"
-				errExit(fmt.Errorf(msg))
-			}
-			continue
+		if i == 1 && line == "" {
+			errExit(errors.New("line 1: can't be empty"))
 		}
 		if i == 2 && !str.HasPrefix(line, "==") {
-			msg := "line 1-2: must be a section title\n"
-			errExit(fmt.Errorf(msg))
+			errExit(errors.New("line 1-2: must be a section title"))
 		}
 
 		// check for correct spacing between paragraphs
 		if line != "" {
 			if emptyCount == 2 || emptyCount > 3 {
-				msg := "line %d: wrong paragraph separation\n"
+				msg := "line %d: wrong paragraph separation"
 				errExit(fmt.Errorf(msg, i))
 			}
-			if emptyCount == 1 {
-				parStart = true
-			} else if emptyCount == 3 {
-				section = line
-				isSection = true
-			}
-			emptyCount = 0
+			parStart = emptyCount == 1
 		} else {
 			emptyCount++
 			continue
@@ -106,39 +91,42 @@ func checkFile(file string) {
 
 		// every paragraph must start with a description
 		if parStart && !str.HasPrefix(line, "# ") {
-			msg := "line %d: paragraph must have a description\n"
+			msg := "line %d: paragraph must have a description"
 			errExit(fmt.Errorf(msg, i))
 		}
 
 		// section title must be underlined
-		if isSection && line != section && !str.HasPrefix(line, "==") {
+		if isUnderline && str.Trim(line, "=") != "" {
 			msg := "line %d: section title must be followed by "
-			msg += "a line with ===\n"
+			msg += "a line with ==="
 			errExit(fmt.Errorf(msg, i))
 		}
-		if isSection && line != section && len(line) != len(section) {
+		if isUnderline && len(line) != utf8.RuneCountInString(section) {
 			msg := "line %d: section underscore must be the same "
-			msg += "length as the section title\n"
+			msg += "length as the section title"
 			errExit(fmt.Errorf(msg, i))
-		}
-
-		// clear section title after underline
-		if isSection && line != section {
-			isSection = false
 		}
 
 		// no trailing spaces or tabs
 		if str.HasSuffix(line, " ") || str.HasSuffix(line, "\t") {
-			msg := "line %d: trailing tab or space\n"
+			msg := "line %d: trailing tab or space"
 			errExit(fmt.Errorf(msg, i))
 		}
 
-		parStart = false
+		// section title is always followed by its underline
+		isUnderline = i == 1 || emptyCount == 3
+		section = line
+		emptyCount = 0
+	}
+	errExit(input.Err())
+
+	if i < 2 {
+		errExit(errors.New("line 1-2: must be a section title"))
 	}
 }
 
 func parseFile(args argsT, file string) []itemT {
-	var section, prevLine string
+	var section string
 	var item itemT
 	var items []itemT
 	var i, emptyCount int
@@ -163,7 +151,7 @@ func parseFile(args argsT, file string) []itemT {
 			cheatDir = fp.Base(fp.Dir(file)) + "/"
 		}
 
-		lineType := getLineType(i, emptyCount, line, prevLine, item)
+		lineType := getLineType(i, emptyCount, line, item)
 		switch lineType {
 		case "section":
 			item.section = section
@@ -187,11 +175,11 @@ func parseFile(args argsT, file string) []itemT {
 			continue
 		}
 		emptyCount = 0
-		prevLine = line
 	}
+	errExit(input.Err())
 
+	item.section = section
 	if itemMatch(item, args) {
-		item.section = section
 		items = append(items, item)
 	}
 
@@ -199,7 +187,7 @@ func parseFile(args argsT, file string) []itemT {
 }
 
 // returns line types: "section", "desc", "info", "new_item" or "ignore"
-func getLineType(i, emptyCount int, line, prevLine string, item itemT) string {
+func getLineType(i, emptyCount int, line string, item itemT) string {
 	switch {
 	case emptyCount == 3 || i == 1:
 		return "section"
@@ -217,8 +205,6 @@ func getLineType(i, emptyCount int, line, prevLine string, item itemT) string {
 	default:
 		return "info"
 	}
-
-	return "empty"
 }
 
 func itemMatch(item itemT, args argsT) bool {
@@ -228,10 +214,6 @@ func itemMatch(item itemT, args argsT) bool {
 
 	if desc == "" && info == "" {
 		return false
-	}
-
-	if args.query[0] == "" {
-		return true
 	}
 
 	if !args.caseSensitive {
@@ -292,50 +274,49 @@ func highlightKeywords(in string, args argsT) string {
 	red := "\033[1;31m"
 	reset := "\033[0m"
 
-	inLower := in
-	if !args.caseSensitive {
-		inLower = str.ToLower(in)
-	}
-
-	var positions []posT
-
+	// marking bytes merges overlapping and adjacent keywords
+	marked := make([]bool, len(in))
 	for _, q := range args.query {
-		if !args.caseSensitive {
-			q = str.ToLower(q)
-		}
-		index := str.Index(inLower, q)
-		if index == -1 {
-			continue
-		}
-		var pos posT
-		pos.start = index
-		pos.end = index + len(q)
-		positions = append(positions, pos)
+		markKeyword(marked, in, q, args.caseSensitive)
 	}
 
-	sort.Slice(positions, func(i, j int) bool {
-		return positions[i].start <= positions[j].start
-	})
-
-	for i, pos := range positions {
-		// handle overlapping keywords by expanding next pos range
-		if i < len(positions)-1 && pos.end > positions[i+1].start {
-			(&positions[i+1]).start = pos.start
-			continue
+	var out str.Builder
+	var isRed bool
+	for i := 0; i < len(in); i++ {
+		if marked[i] && !isRed {
+			out.WriteString(red)
 		}
-
-		in = in[:pos.start] + red + in[pos.start:pos.end] + reset +
-			in[pos.end:]
-		movePos(positions, i, len(red)+len(reset))
+		if !marked[i] && isRed {
+			out.WriteString(reset)
+		}
+		isRed = marked[i]
+		out.WriteByte(in[i])
+	}
+	if isRed {
+		out.WriteString(reset)
 	}
 
-	return in
+	return out.String()
 }
 
-func movePos(positions []posT, index, offset int) {
-	for i := index; i < len(positions); i++ {
-		(&positions[i]).start += offset
-		(&positions[i]).end += offset
+// marks bytes of all occurrences of the keyword
+func markKeyword(marked []bool, in, keyword string, caseSensitive bool) {
+	for i := 0; i+len(keyword) <= len(in); i++ {
+		end := i + len(keyword)
+		part := in[i:end]
+
+		// lowercasing the whole input could change byte offsets
+		match := part == keyword
+		if !caseSensitive {
+			match = str.EqualFold(part, keyword)
+		}
+		if !match {
+			continue
+		}
+
+		for j := i; j < end; j++ {
+			marked[j] = true
+		}
 	}
 }
 
@@ -346,31 +327,11 @@ func parseArgs() argsT {
 	errExit(err)
 	args.rootDir = fp.Join(homeDir, ".local/share/cheatsheets")
 
-	var skip bool
-	for i := 1; i < len(os.Args); i++ {
-		if skip {
-			skip = false
-			continue
-		}
+	queryStart := parseOptions(&args, os.Args)
 
-		arg := os.Args[i]
+	var dirArgs []string
+	for _, arg := range os.Args[queryStart:] {
 		switch {
-		case arg == "-d":
-			if i+1 < len(os.Args) && pathIsDir(os.Args[i+1]) {
-				args.rootDir = os.Args[i+1]
-				skip = true
-			} else {
-				msg := "-d requires a valid dir arg"
-				errExit(fmt.Errorf(msg))
-			}
-
-		case arg == "-c":
-			args.checkOnly = true
-			args.getAllFiles = true
-
-		case arg == "-s":
-			args.caseSensitive = true
-
 		case arg == ".":
 			args.getAllFiles = true
 
@@ -383,33 +344,58 @@ func parseArgs() argsT {
 				str.TrimPrefix(arg, ".."))
 
 		case str.HasPrefix(arg, "."):
-			args.cheatDirs = append(args.cheatDirs,
-				getCheatDirs(args.rootDir, os.Args[i])...)
+			dirArgs = append(dirArgs, arg)
 
 		default:
-			args.query = append(args.query, os.Args[i])
+			args.query = append(args.query, arg)
 		}
 	}
 
-	if len(args.cheatDirs) == 0 {
+	if len(dirArgs) == 0 {
 		args.cheatDirs = append(args.cheatDirs, args.rootDir)
+	} else {
+		args.cheatDirs = getCheatDirs(args.rootDir, dirArgs)
 	}
 
 	if args.getAllFiles {
 		args.files = getAllFiles(args.rootDir)
-	} else if len(args.filesFixed) != 0 {
-		args.files = getFixedFiles(args)
 	} else {
 		for _, d := range args.cheatDirs {
 			args.files = append(args.files, getFiles(d)...)
 		}
 	}
 
-	if len(args.query) == 0 {
-		args.query = append(args.query, "")
+	if len(args.filesFixed) != 0 {
+		args.files = filterFiles(args.files, args.filesFixed)
 	}
 
 	return args
+}
+
+// returns index of the first query arg, options after it are keywords
+func parseOptions(args *argsT, osArgs []string) int {
+	for i := 1; i < len(osArgs); i++ {
+		switch osArgs[i] {
+		case "-d":
+			// without a valid dir -d is a keyword
+			if i+1 >= len(osArgs) || !pathIsDir(osArgs[i+1]) {
+				return i
+			}
+			i++
+			args.rootDir = fp.Clean(osArgs[i])
+
+		case "-c":
+			args.checkOnly = true
+			args.getAllFiles = true
+
+		case "-s":
+			args.caseSensitive = true
+
+		default:
+			return i
+		}
+	}
+	return len(osArgs)
 }
 
 func getAllFiles(rootDir string) []string {
@@ -423,19 +409,23 @@ func getAllFiles(rootDir string) []string {
 	return res
 }
 
-func getFixedFiles(args argsT) []string {
+func filterFiles(files, names []string) []string {
 	var res []string
-	for _, d := range args.cheatDirs {
-		files := getFiles(d)
-		for _, ff := range args.filesFixed {
-			for _, f := range files {
-				if str.Contains(f, ff) {
-					res = append(res, f)
-				}
-			}
+	for _, f := range files {
+		if containsAny(fp.Base(f), names) {
+			res = append(res, f)
 		}
 	}
 	return res
+}
+
+func containsAny(s string, substrs []string) bool {
+	for _, sub := range substrs {
+		if str.Contains(s, sub) {
+			return true
+		}
+	}
+	return false
 }
 
 func getDirs(path string) []string {
@@ -452,21 +442,22 @@ func getDirs(path string) []string {
 	return dirs
 }
 
-func getCheatDirs(rootDir, cheatDir string) []string {
-	var cheatDirs []string
-	files, err := os.ReadDir(rootDir)
-	errExit(err)
-	for _, f := range files {
-		d := str.TrimPrefix(cheatDir, ".")
-		name := f.Name()
-		if f.IsDir() && str.Contains(name, d) && !skipFile(name) {
-			filePath := fp.Join(rootDir, name)
-			cheatDirs = append(cheatDirs, filePath)
+func getCheatDirs(rootDir string, dirArgs []string) []string {
+	var cheatDirs, names []string
+	dirs := getDirs(rootDir)
+
+	for _, arg := range dirArgs {
+		name := str.TrimPrefix(arg, ".")
+		if !str.Contains(str.Join(dirs, "\n"), name) {
+			errExit(fmt.Errorf("no dir found containing %s", name))
 		}
+		names = append(names, name)
 	}
 
-	if len(cheatDirs) == 0 {
-		errExit(fmt.Errorf("no dir found containing %s", cheatDir))
+	for _, d := range dirs {
+		if containsAny(d, names) {
+			cheatDirs = append(cheatDirs, fp.Join(rootDir, d))
+		}
 	}
 
 	return cheatDirs
@@ -477,8 +468,9 @@ func getFiles(dir string) []string {
 	files, err := os.ReadDir(dir)
 	errExit(err)
 	for _, f := range files {
-		if !f.IsDir() && !skipFile(f.Name()) {
-			res = append(res, fp.Join(dir, f.Name()))
+		file := fp.Join(dir, f.Name())
+		if !pathIsDir(file) && !skipFile(f.Name()) {
+			res = append(res, file)
 		}
 	}
 	return res
@@ -492,27 +484,24 @@ func skipFile(file string) bool {
 }
 
 func pathIsDir(path string) bool {
-	fh, err := os.Open(path)
+	fileInfo, err := os.Stat(path)
 	if err != nil {
 		return false
 	}
-	defer fh.Close()
-	fileInfo, err := fh.Stat()
-	if fileInfo.IsDir() {
-		return true
-	}
-	return false
+	return fileInfo.IsDir()
 }
 
 func errExit(err error) {
 	if err != nil {
-		fmt.Println(err)
+		fmt.Fprintln(os.Stderr, err)
 		os.Exit(1)
 	}
 }
 
 func printHelp() {
 	help := `syntax: ch [-s] [-d <dir>] [-c] [.<dir>] [..<file>] [query]
+
+parameters must precede the query, otherwise they are keywords
 
 parameters:
 -s	case sensitive search
@@ -532,5 +521,5 @@ ch remove user !wget
 ch .go ..time string
 ch -s ESS
 `
-	fmt.Printf(help)
+	fmt.Print(help)
 }
