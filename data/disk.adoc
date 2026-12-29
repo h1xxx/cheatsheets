@@ -14,7 +14,7 @@ losetup -l
 
 .mount an image file with partitions
 ----
-losetup -Pf disk0.img
+losetup -Pf --show disk0.img   # prints the loop device used below
 mount /dev/loop0p1 /mnt/disk0p1
 mount /dev/loop0p2 /mnt/disk0p2
 umount /mnt/disk0*
@@ -37,7 +37,7 @@ mount -t 9p -n 10.1.0.1 /mnt/ -oaname=/mnt,version=9p2000.L,uname=<user>,access=
 mount -o loop image.iso /mnt/disk
 ----
 
-.mount directory to drectory (rbind is recursive)
+.mount directory to directory (rbind is recursive)
 ----
 mount --rbind dirsource dirtarget
 ---
@@ -88,7 +88,7 @@ gdisk -l /dev/sda
 echo 'label: gpt' | sfdisk /dev/sda
 ----
 
-.remove all partition tables
+.remove all partition tables and create an empty gpt one
 ----
 sgdisk --zap-all /dev/vda
 sgdisk --clear /dev/vda
@@ -96,7 +96,7 @@ sgdisk --clear /dev/vda
 
 .create a gpt partition table
 ----
-sgdisk -g /dev/vda
+sgdisk -o /dev/vda
 ----
 
 .show partition types
@@ -110,9 +110,9 @@ parted -s /dev/sda mklabel msdos
 parted -s /dev/sda mkpart primary ext4 1MiB 256GiB
 parted -s /dev/sda mkpart primary ext4 256GiB 100%
 ---
-sgdisk --new 1::+2M --typecode=1:ef02 --change-name=1:'BIOS boot partition'
-sgdisk --new 2::+100M --typecode=2:ef00 --change-name=2:'EFI System'
-sgdisk --new 3::-0 --typecode=3:8300 --change-name=3:'Linux root filesystem'
+sgdisk --new 1::+2M --typecode=1:ef02 --change-name=1:'BIOS boot partition' /dev/sda
+sgdisk --new 2::+100M --typecode=2:ef00 --change-name=2:'EFI System' /dev/sda
+sgdisk --new 3::-0 --typecode=3:8300 --change-name=3:'Linux root filesystem' /dev/sda
 ---
 sgdisk --new 1:+2M:+1G --typecode=1:ef02 /dev/sda	# boot bios part 1
 sgdisk --attributes 1:set:2 /dev/sda	 # set attr 'legacy BIOS bootable'
@@ -121,15 +121,15 @@ sgdisk --new 2::-0 --typecode=2:8300 /dev/sda	# root part 2 till the end
 
 .create a partition 1 with a specific PARTUUID
 ----
-sgdisk --new 1:+1M:+12M -u 1:00000000-0000-0000-0000-f88e684033e /dev/sda
+sgdisk --new 1:+1M:+12M -u 1:00000000-0000-0000-0000-0f88e684033e /dev/sda
 ----
 
 .create a filesystem on partition 1 with a specific UUID
 ----
-mkfs.ext4 -U 00000000-0000-0000-0000-f88e684033f /dev/sda1
+mkfs.ext4 -U 00000000-0000-0000-0000-0f88e684033f /dev/sda1
 ----
 
-.disabled reserved blocks
+.disable reserved blocks
 ----
 tune2fs -m 0 /dev/sda1
 ----
@@ -157,9 +157,9 @@ tune2fs -c 5 /dev/sdb1
 
 .disable fsck
 ----
-tune2fs -c 0 /dev/sdb1
+tune2fs -c 0 -i 0 /dev/sdb1
 ---
-tune2fs -c -1 /dev/sdb1
+tune2fs -c -1 -i 0 /dev/sdb1
 ----
 
 .regenerate uuid of the filesystem
@@ -167,24 +167,24 @@ tune2fs -c -1 /dev/sdb1
 tune2fs -U random /dev/sdb2
 ----
 
-.change disk label
+.change filesystem label
 ----
 e2label /dev/sda1 ROOT_DISK
 ----
 
 .backup partition table
 ----
-sfdisk -d /dev/sda > sdb_part_table.backup
+sfdisk -d /dev/sda > sda_part_table.backup
 ----
 
 .partition the disk from backup
 ----
-sfdisk /dev/sdb < sdb_part_table.backup
+sfdisk /dev/sda < sda_part_table.backup
 ----
 
 .delete the filesystem
 ----
-wipefs -a /dev/sdxY
+wipefs -a /dev/sdXY
 ----
 
 
@@ -198,7 +198,7 @@ blkid -s PARTUUID -o value /dev/sda2
 
 .show detailed info on PARTUUID
 ----
-blkid -p /dev/sda2 | sed 's| |\n|'g
+blkid -p /dev/sda2 | sed 's| |\n|g'
 ----
 
 .show all info on a disk with fields names
@@ -244,12 +244,7 @@ iostat -d 30 -m
 
 .show reserved blocks
 ----
-tune2fs -l /dev/sda1 | grep "Reserved:"
-----
-
-.dis
-----
-tune2fs -l /dev/sda1 | grep "Reserved:"
+tune2fs -l /dev/sda1 | grep "Reserved block count:"
 ----
 
 .find bad sectors on a disk and write their id to a file
@@ -274,7 +269,7 @@ smartctl -a /dev/sda
 
 .get total bytes written value (TBW) assuming 512 bytes sector size (in TB)
 ----
-echo "$(smartctl -a /dev/sda | grep Total_LBAs_Written | tr -s ' ' | cut -d' ' -f10) * 512 / 1024^4" | bc
+echo "scale=2; $(smartctl -a /dev/sda | grep Total_LBAs_Written | tr -s ' ' | cut -d' ' -f10) * 512 / 1000^4" | bc
 ----
 
 .smart values to look after, list
@@ -284,11 +279,11 @@ power cycle count
 Total_LBAs_Written
 ----
 
-.get free unpartitioned disk size in bytes
+.get size of the last free unpartitioned space in bytes
 ----
 parted /dev/sda unit B print free | grep 'Free Space' | tail -n1 | awk '{print $3}' | tr -d B
 ---
-sfdisk --list-free /dev/sdb | tail -n1 | awk '{print $4}' | numfmt --from=iec
+sfdisk --bytes --list-free /dev/sdb | tail -n1 | awk '{print $4}'
 ----
 
 .get logical and physical sector size (also shows disk model)
@@ -311,7 +306,7 @@ mdadm --run /dev/md0
 mount /dev/md0 /mnt
 ----
 
-.view inforamtion on mounted raid arrays
+.view information on mounted raid arrays
 ----
 cat /proc/mdstat
 ----
@@ -344,8 +339,7 @@ mdadm --detail -Y /dev/md0
 .change homehost for the array
 ----
 mdadm --stop /dev/md0
-mdadm --assemble /dev/md0 --homehost=srv --update=homehost /dev/sda1
-mdadm --assemble /dev/md0 --homehost=srv --update=homehost /dev/sdb1
+mdadm --assemble /dev/md0 --homehost=srv --update=homehost /dev/sda1 /dev/sdb1
 ----
 
 .create raid array out of existing sda1 uefi partition (sda1) and disk sdb
@@ -353,6 +347,7 @@ mdadm --assemble /dev/md0 --homehost=srv --update=homehost /dev/sdb1
 mount /dev/sda1 /boot/
 sfdisk -d /dev/sda > sda_part_table.backup
 sfdisk /dev/sdb < sda_part_table.backup
+sgdisk -G /dev/sdb   # avoid duplicated GUIDs
 mdadm --create /dev/md/efi --level 1 --raid-disks 2 --metadata 1.0 /dev/sdb1 missing
 mkfs.fat -F32 /dev/md/efi
 mkdir /mnt/tmp_efi && mount /dev/md/efi /mnt/tmp_efi
@@ -364,15 +359,18 @@ mount /dev/md/efi /boot
 mdadm --detail --scan /dev/md/efi >> /etc/mdadm/mdadm.conf
 echo '/dev/md/efi /boot vfat umask=0077 0 1' >> /etc/fstab
 update-initramfs -u
-efibootmgr -v -c -d /dev/nvme0n1 -p 1 -l '\EFI\debian\shimx64.efi' -L debian_nvme0n1 --unicode --full-dev-path
-efibootmgr -v -c -d /dev/nvme1n1 -p 1 -l '\EFI\debian\shimx64.efi' -L debian_nvme1n1 --unicode --full-dev-path
+efibootmgr -v -c -d /dev/sda -p 1 -l '\EFI\debian\shimx64.efi' -L debian_sda --unicode --full-dev-path
+efibootmgr -v -c -d /dev/sdb -p 1 -l '\EFI\debian\shimx64.efi' -L debian_sdb --unicode --full-dev-path
 grub-install --no-nvram --efi-directory=/boot --target=x86_64-efi --locales=
 update-grub
 ----
 
-.initiate a data scrub to check for and fix errors
+.initiate a data scrub to check for errors, or to also fix mismatches
 ----
 echo check > /sys/block/md0/md/sync_action
+---
+echo repair > /sys/block/md0/md/sync_action
+---
 cat /proc/mdstat
 ----
 
@@ -381,20 +379,31 @@ cat /proc/mdstat
 echo idle > /sys/block/md0/md/sync_action
 ----
 
-.check how many blocks (if any) have been flagged as bad after a scrub
+.check how many sectors (if any) were mismatched after a scrub
 ----
 cat /sys/block/md0/md/mismatch_cnt
 ----
 
-.replace disk failing sda1 disk from md0 array with sda1 and sdb2
+.replace failing sda1 disk in md0 array (with sdb1) with sdc1
 ----
 sfdisk -d /dev/sdb > sdb_part_table.backup
 mdadm --fail /dev/md0 /dev/sda1
 mdadm --remove /dev/md0 /dev/sda1
 '<< replace sda disk with sdc >>'
 sfdisk /dev/sdc < sdb_part_table.backup
+sgdisk -G /dev/sdc   # gpt only, avoid duplicated GUIDs
+mdadm /dev/md0 --add /dev/sdc1
+----
+
+.replace sda1 with sdc1 in md0 array while sda1 is still working
+----
+sfdisk -d /dev/sda > sda_part_table.backup
+sfdisk /dev/sdc < sda_part_table.backup
+sgdisk -G /dev/sdc   # gpt only, avoid duplicated GUIDs
 mdadm /dev/md0 --add /dev/sdc1
 mdadm /dev/md0 --replace /dev/sda1 --with /dev/sdc1
+mdadm --wait /dev/md0
+mdadm /dev/md0 --remove /dev/sda1
 mdadm --zero-superblock /dev/sda1
 ----
 
@@ -437,7 +446,7 @@ zpool get all
 zpool iostat -vy 5 10
 ----
 
-.show real size of directory on a compressed zfs filesystem
+.show uncompressed size of directory on a compressed zfs filesystem
 ----
 du --apparent-size /mnt/pg_data/
 ----
@@ -511,12 +520,12 @@ su postgres -c 'env PGOPTIONS="-c maintenance_work_mem=4GB -c work_mem=256MB" pg
 
 == config
 
-.put disk in idle (power saving) mode
+.put disk in standby (power saving) mode
 ----
 hdparm -y /dev/sdb
 ----
 
-.set timeout to put disk in idle (power saving) mode, list
+.set timeout to put disk in standby (power saving) mode, list
 ----
 1-240		 multiples of 5 seconds
 241		 30 minutes
@@ -546,7 +555,7 @@ cryptsetup -v --type luks2 --hash sha512 --cipher aes-xts-plain64 --key-size 512
 
 .decrypt a disk via ssh
 ----
-cat some.key | cryptsetup open /dev/sdb sdb_root --key-file=-
+cat some.key | ssh root@<host> cryptsetup open /dev/sdb sdb_root --key-file=-
 ----
 
 .show keys on a device
@@ -641,20 +650,19 @@ mount /dev/VolGroup00/LogVol00 /mnt/
 vgchange -an VolGroup00
 ----
 
-.resize (enlarge) a partition
+.resize (enlarge) a logical volume with ext4, works also when mounted
 ----
-umount
 lvextend -l +100%FREE /dev/mapper/myvg-mylv
 resize2fs /dev/mapper/myvg-mylv
 ---
-umount
 lvextend -L 128G /dev/mapper/myvg-mylv
 resize2fs /dev/mapper/myvg-mylv
 ----
 
-.resize (shirnk) a partition
+.resize (shrink) a logical volume with ext4
 ----
-unmount
+umount /dev/mapper/myvg-mylv
+e2fsck -f /dev/mapper/myvg-mylv
 resize2fs /dev/mapper/myvg-mylv 10G
 lvreduce -L 10G /dev/mapper/myvg-mylv
 ----
@@ -679,14 +687,14 @@ dd if=/dev/sda of=mbr.bin bs=512 count=1
 uuidgen
 ----
 
-.add a parition on hybrid iso usb drive
+.add a partition on hybrid iso usb drive
 ----
 fdisk --wipe=never -t dos /dev/sdX
 ----
 
-.disk benchnmark
+.disk benchmark
 ----
 bonnie
 ---
-dd if=/dev/zero of=test bs=16M count=100 conv=sync
+dd if=/dev/zero of=test bs=16M count=100 conv=fsync
 ----
