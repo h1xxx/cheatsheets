@@ -52,14 +52,14 @@ git log --graph --pretty='format:%C(red)%d%C(reset) %C(yellow)%h%C(reset) %ar %C
 ----
 git log --name-status
 ---
-git log --stats
+git log --stat
 ----
 
 .show number of changed lines for each commit
 ----
 git log --stat
 ---
-git shortlog --shortstat
+git log --shortstat
 ----
 
 .list summary of contributors (authors)
@@ -79,7 +79,7 @@ git log -p --follow <filename>
 
 .view a history of a single file from all the branches
 ----
-git log --follow -p <filename>
+git log --all --follow -p <filename>
 ----
 
 .verify commit gpg signatures
@@ -101,7 +101,7 @@ git show HEAD~1
 
 .show the list of commits
 ----
-git rev-list
+git rev-list HEAD
 ----
 
 .count the number of commits on current branch between two dates
@@ -114,7 +114,7 @@ git rev-list HEAD --count --since="Jun 30 2018" --before="Jul 15 2018"
 git rev-parse origin master origin/master HEAD branch1
 ----
 
-.show diffs in file for each commit
+.show full diffs of commits that modified a file
 ----
 git log -p --full-diff [branch name] -- <file name>
 ----
@@ -126,17 +126,17 @@ git log --follow --all <file name>
 
 .test if commit exists
 ----
-git rev-parse --quiet --verify 3a84ab2
+git rev-parse --quiet --verify '3a84ab2^{commit}'
 ----
 
 .list tags with dates
 ----
-git tag -l --format='%(refname)   %(taggerdate)'
+git tag -l --format='%(refname)   %(creatordate)'
 ----
 
 .show code lines and commit authors
 ----
-git blame
+git blame <filename>
 ----
 
 .show hash of only last commit
@@ -152,7 +152,7 @@ git log -1 --pretty='format:%H'
 git status
 ----
 
-.preview changes between differnt branches
+.preview changes between different branches
 ----
 git diff source_branch target_branch
 git diff master feature/xxx1
@@ -175,7 +175,7 @@ git checkout -b <new_branch> <old_branch>
 git push --set-upstream origin <new_branch>
 ----
 
-.rename a brach
+.rename a branch
 ----
 git branch -m <old_name> <new_name>
 ----
@@ -222,7 +222,7 @@ git pull --all
 .add files to staging environment i.e. index
 ----
 git add -A         # stage all
-git add .          # stage new and modified, but not deleted
+git add .          # stage all in the current dir
 git add -u         # stage modified and deleted, but not new
 ----
 
@@ -238,14 +238,17 @@ git checkout master file_name
 git checkout another_branch file_name
 ----
 
-.reset entire repository to the last commited state
+.reset entire repository to the last committed state
 ----
 git reset --hard
 ----
 
-.reset entire respository and sync it with remote, discard all local commits
+.reset entire repository and sync it with remote, discard all local commits
 ----
+git fetch
 git reset --hard @{u}
+---
+git fetch
 git reset --hard origin/master
 ----
 
@@ -269,7 +272,7 @@ git clean -n
 git clean -f
 ---
 git add --all
-git reset --hard
+git reset --hard   # also discards changes in tracked files
 ----
 
 .remove local untracked files and directories and ignored files
@@ -305,15 +308,14 @@ git commit -m "Description"
 git commit -S -m "Description"
 ----
 
-.change the description of last commit, use checkout <commit> if there's a need
+.change the description of last commit, use rebase -i if there's a need to change more than one commit
 ----
-to change more than one commit
 git commit --amend -m "New description"
 ----
 
 .create a commit with a different date
 ----
-git ci -m 'commit1' --date="Thu Dec 01 02:19 2022 +0100"
+git commit -m 'commit1' --date="Thu Dec 01 02:19 2022 +0100"
 ----
 
 .change the commit messages for many commits
@@ -327,9 +329,9 @@ git commit --amend -m 'another new msg'
 git rebase --continue
 ----
 
-.change the author of last commit, use checkout <commit> if there's a need to change more than one commit
+.change the author of last commit, use rebase -i if there's a need to change more than one commit
 ----
-git commit --amend --author="New author" --no-edit
+git commit --amend --author="New Author <author@example.com>" --no-edit
 ----
 
 .change the author of all commits
@@ -360,15 +362,15 @@ git tag -d 1.0.0
 .revert three last commits by creating another three reverse commits
 ----
 git revert 3fa93cdcb1 9abe33eb31 mf3t23me6
-git revert HEAD~2..HEAD
-git revert 3fg93dmcb..mf3t23me6
+git revert HEAD~3..HEAD
+git revert 3fg93dmcb^..mf3t23me6   # oldest^..newest
 ----
 
 .squash all commits from a branch in master
 ----
-git chechout master && git pull
+git checkout master && git pull
 git merge feature_branch
-git reset origin/masger     # reset local master branch to origin's state
+git reset origin/master     # reset local master branch to origin's state
 git add . --all
 git commit -m 'squashed commit'
 ----
@@ -376,7 +378,7 @@ git commit -m 'squashed commit'
 .squash last 3 commits in branch, make sure no one's working on pushed commits
 ----
 git reset --soft HEAD~3
-git commit -m 'squashed commit
+git commit -m 'squashed commit'
 git push origin +feature_branch  # + sign accepts rewritten history
 ----
 
@@ -387,7 +389,7 @@ git reset HEAD^
 
 .reverting a merge commit
 ----
-git revert- m1 <merge_commit_sha>
+git revert -m 1 <merge_commit_sha>
 ----
 
 .go back in history by one commit
@@ -410,7 +412,7 @@ git push
 git push origin current_branch_name
 ----
 
-.sync the local repo with the remote one and remove deleted local branches
+.fetch from remote and remove remote-tracking refs of branches deleted there
 ----
 git fetch --prune
 ----
@@ -454,7 +456,7 @@ git diff --cached > 0001.some.patch
 
 .create a patch and send via email
 ----
-git send-email
+git send-email --to=<email> HEAD~1
 ----
 
 .apply a patch
@@ -467,7 +469,7 @@ git apply <patch>
 
 .save changes into stash
 ----
-git stash save 'optional comment'
+git stash push -m 'optional comment'
 ----
 
 .list saved stashes
@@ -595,7 +597,7 @@ git remote set-url --add --push origin git@github.com:h1xxx/repo_name.git
 git -c credential.helper=store pull
 ----
 
-.confgiure new repo for codeberg
+.configure new repo for codeberg
 ----
 git config user.name 'h1x'
 git config user.email 'h1x@linuxconsole.net'
@@ -625,8 +627,7 @@ git config --global alias.last 'log -3 HEAD'
 
 .formatted log
 ----
-git config --global alias.logf "log --graph --pretty='format:%C(red)%d%C(reset)
-%C(yellow)%h%C(reset) %ar %C(green)%aN%C(reset) %s'"
+git config --global alias.logf "log --graph --pretty='format:%C(red)%d%C(reset) %C(yellow)%h%C(reset) %ar %C(green)%aN%C(reset) %s'"
 ----
 
 .rank authors by number of commits
@@ -650,7 +651,7 @@ git config --global alias.logg 'log --oneline --graph --decorate --all'
 .delete files from history
 ----
 git filter-branch --force --index-filter "git rm --cached --ignore-unmatch hash-*.tsv" --tag-name-filter cat -- --all
-git update-ref -d refs/original/refs/heads/master
+git for-each-ref --format='delete %(refname)' refs/original | git update-ref --stdin
 git reflog expire --expire=now --all
 git gc --prune=now
 ----
@@ -658,7 +659,7 @@ git gc --prune=now
 .delete files from history and delete empty commits
 ----
 git filter-branch --force --index-filter "git rm --cached --ignore-unmatch hash-*.tsv" --prune-empty --tag-name-filter cat -- --all
-git update-ref -d refs/original/refs/heads/master
+git for-each-ref --format='delete %(refname)' refs/original | git update-ref --stdin
 git reflog expire --expire=now --all
 git gc --prune=now
 ----
@@ -673,7 +674,7 @@ git init --bare
 touch -d "$(git log -1 --format="%aD" -- faq.txt)" faq.txt
 ----
 
-.define files as binary in .gitattributes to avoid compression on diffs
+.define files as binary in .gitattributes to avoid text diffs, merges and eol conversion
 ----
 *.zst binary
 ----
