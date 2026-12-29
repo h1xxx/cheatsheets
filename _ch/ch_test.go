@@ -47,8 +47,10 @@ func TestHighlightKeywords(t *testing.T) {
 }
 
 func TestParseFile(t *testing.T) {
-	text := "title\n=====\n\n# one\naaa\n\n# two\nbbb\n"
-	file := fp.Join(t.TempDir(), "sheet")
+	text := "= sheet\n\n== title\n\n" +
+		".one\n----\naaa\n\n== x\n----\n\n" +
+		".+two -> 2+\n[source,bash]\n----\nbbb\n----\n"
+	file := fp.Join(t.TempDir(), "sheet.adoc")
 	err := os.WriteFile(file, []byte(text), 0o600)
 	if err != nil {
 		t.Fatal(err)
@@ -60,11 +62,13 @@ func TestParseFile(t *testing.T) {
 		queryNeg []string
 		want     []string
 	}{
-		{"no query", nil, nil, []string{"# one\n", "# two\n"}},
+		{"no query", nil, nil, []string{"# one\n", "# two -> 2\n"}},
 		{"section match", []string{"title"}, nil,
-			[]string{"# one\n", "# two\n"}},
-		{"keyword", []string{"bbb"}, nil, []string{"# two\n"}},
-		{"only negative", nil, []string{"aaa"}, []string{"# two\n"}},
+			[]string{"# one\n", "# two -> 2\n"}},
+		{"keyword", []string{"bbb"}, nil, []string{"# two -> 2\n"}},
+		{"blank line in block", []string{"== x"}, nil,
+			[]string{"# one\n"}},
+		{"only negative", nil, []string{"aaa"}, []string{"# two -> 2\n"}},
 	}
 
 	for _, tt := range tests {
@@ -86,17 +90,19 @@ func TestParseFile(t *testing.T) {
 }
 
 func TestFilterFiles(t *testing.T) {
-	files := []string{"/go/time", "/go/data", "/go/runtime"}
+	files := []string{"/go/time.adoc", "/go/data.adoc",
+		"/go/runtime.adoc"}
 	tests := []struct {
 		name  string
 		names []string
 		want  []string
 	}{
 		{"substring", []string{"time"},
-			[]string{"/go/time", "/go/runtime"}},
+			[]string{"/go/time.adoc", "/go/runtime.adoc"}},
 		{"no duplicates", []string{"data", "dat"},
-			[]string{"/go/data"}},
+			[]string{"/go/data.adoc"}},
 		{"dir name is not matched", []string{"go"}, nil},
+		{"extension is not matched", []string{"adoc"}, nil},
 	}
 
 	for _, tt := range tests {
@@ -145,6 +151,38 @@ func TestParseOptions(t *testing.T) {
 			if args.caseSensitive != tt.caseSensitive {
 				t.Errorf("got caseSensitive %v, want %v",
 					args.caseSensitive, tt.caseSensitive)
+			}
+		})
+	}
+}
+
+func TestGetLineType(t *testing.T) {
+	tests := []struct {
+		line    string
+		inBlock bool
+		want    int
+	}{
+		{"", false, lineBlank},
+		{"= sheet", false, lineTitle},
+		{"== misc", false, lineSection},
+		{".list files", false, lineDesc},
+		{"----", false, lineDelimiter},
+		{"----", true, lineDelimiter},
+		{"[source,bash]", false, lineMeta},
+		{"// comment", false, lineMeta},
+		{"plain text", false, lineUnknown},
+		{"...", false, lineUnknown},
+		{"", true, lineInfo},
+		{"== misc", true, lineInfo},
+		{".bashrc", true, lineInfo},
+		{"---", true, lineInfo},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.line, func(t *testing.T) {
+			got := getLineType(tt.line, tt.inBlock)
+			if got != tt.want {
+				t.Errorf("got %d, want %d", got, tt.want)
 			}
 		})
 	}

@@ -1,0 +1,77 @@
+= cli
+
+== cli
+
+.flags package usage example
+----
+args.db_file  = flag.Arg(0)
+args.db_file  = flag.Args()[0]
+func init() {
+        arg1            := flag.NewFlagSet("db_file", flag.ExitOnError)
+        args.db_file    = arg1.String("~/.local/share/magneticod/database.sqlite3",
+        args.name       = flag.String("n", "", "ordered keywords to search in a name")
+        args.limit      = flag.String("l", "", "number of results to show")
+        args.min_size   = flag.String("s", "", "min size in MB")
+        args.max_size   = flag.String("S", "", "max size in MB")
+        args.verbose    = flag.Bool("v", false, "print more info")
+}
+func main() {
+        flag.Parse()
+}
+----
+
+
+== misc
+
+.install go
+----
+wget https://go.dev/dl/go1.21.3.linux-amd64.tar.gz
+tar xf go1.*.tar.gz
+export PATH="/home/x/go/bin:${PATH}"
+----
+
+.install goimports
+----
+go install golang.org/x/tools/cmd/goimports@latest
+----
+
+.install deadcode to find unused functions
+----
+go install golang.org/x/tools/cmd/deadcode@latest
+----
+
+.install modd for dynamic reloading of developed programs
+----
+go install github.com/cortesi/modd/cmd/modd@latest
+----
+
+.show all dependencies
+----
+go list -m all
+---
+go mod graph
+----
+
+.explain the need for a dependency
+----
+go mod why github.com/spf13/cobra
+----
+
+.update all dependencies
+----
+go get -u
+go mod tidy
+---
+go get -u ./...
+go mod tidy
+----
+
+.check for known vulnerabilities
+----
+govulncheck
+----
+
+.test just one function
+----
+go test -v internal/*/* -run FunctionToTest
+----

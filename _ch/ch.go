@@ -7,7 +7,20 @@ import (
 	"os"
 	fp "path/filepath"
 	str "strings"
-	"unicode/utf8"
+)
+
+const adocExt = ".adoc"
+
+// line types of a cheatsheet
+const (
+	lineBlank = iota
+	lineTitle
+	lineSection
+	lineDesc
+	lineDelimiter
+	lineInfo
+	lineMeta
+	lineUnknown
 )
 
 type itemT struct {
@@ -56,9 +69,8 @@ func main() {
 }
 
 func checkFile(file string) {
-	var section string
-	var i, emptyCount int
-	var isUnderline, parStart bool
+	var i, blockStart, descLine int
+	var inBlock bool
 
 	fd, err := os.Open(file)
 	errExit(err)
@@ -68,143 +80,139 @@ func checkFile(file string) {
 	for input.Scan() {
 		i++
 		line := input.Text()
+		lineType := getLineType(line, inBlock)
 
-		// every file must start with section title
-		if i == 1 && line == "" {
-			errExit(errors.New("line 1: can't be empty"))
-		}
-		if i == 2 && !str.HasPrefix(line, "==") {
-			errExit(errors.New("line 1-2: must be a section title"))
-		}
-
-		// check for correct spacing between paragraphs
-		if line != "" {
-			if emptyCount == 2 || emptyCount > 3 {
-				msg := "line %d: wrong paragraph separation"
-				errExit(fmt.Errorf(msg, i))
-			}
-			parStart = emptyCount == 1
-		} else {
-			emptyCount++
-			continue
-		}
-
-		// every paragraph must start with a description
-		if parStart && !str.HasPrefix(line, "# ") {
-			msg := "line %d: paragraph must have a description"
+		// every file must start with document title
+		if (i == 1) != (lineType == lineTitle) {
+			msg := "line %d: document title must be only in line 1"
 			errExit(fmt.Errorf(msg, i))
 		}
 
-		// section title must be underlined
-		if isUnderline && str.Trim(line, "=") != "" {
-			msg := "line %d: section title must be followed by "
-			msg += "a line with ==="
-			errExit(fmt.Errorf(msg, i))
-		}
-		if isUnderline && len(line) != utf8.RuneCountInString(section) {
-			msg := "line %d: section underscore must be the same "
-			msg += "length as the section title"
-			errExit(fmt.Errorf(msg, i))
-		}
-
-		// no trailing spaces or tabs
 		if str.HasSuffix(line, " ") || str.HasSuffix(line, "\t") {
 			msg := "line %d: trailing tab or space"
 			errExit(fmt.Errorf(msg, i))
 		}
 
-		// section title is always followed by its underline
-		isUnderline = i == 1 || emptyCount == 3
-		section = line
-		emptyCount = 0
+		switch lineType {
+		case lineSection, lineDesc:
+			checkDescHasBlock(descLine)
+			if lineType == lineDesc {
+				descLine = i
+			}
+		case lineDelimiter:
+			inBlock = !inBlock
+			blockStart = i
+			descLine = 0
+		case lineUnknown:
+			msg := "line %d: text must be inside of a ---- block"
+			errExit(fmt.Errorf(msg, i))
+		}
 	}
 	errExit(input.Err())
 
-	if i < 2 {
-		errExit(errors.New("line 1-2: must be a section title"))
+	if i == 0 {
+		errExit(errors.New("line 1: document title is missing"))
+	}
+	if inBlock {
+		msg := "line %d: block is not closed"
+		errExit(fmt.Errorf(msg, blockStart))
+	}
+	checkDescHasBlock(descLine)
+}
+
+// descLine is a line number of a description still without a block
+func checkDescHasBlock(descLine int) {
+	if descLine != 0 {
+		msg := "line %d: description must be followed by a block"
+		errExit(fmt.Errorf(msg, descLine))
 	}
 }
 
 func parseFile(args argsT, file string) []itemT {
-	var section string
 	var item itemT
 	var items []itemT
-	var i, emptyCount int
+	var inBlock bool
 
 	fd, err := os.Open(file)
 	errExit(err)
 	defer fd.Close()
 
+	sheet := sheetName(file)
+	if fp.Dir(file) != args.rootDir {
+		sheet = fp.Base(fp.Dir(file)) + "/" + sheet
+	}
+	item.section = sheet
+
 	input := bufio.NewScanner(fd)
 	for input.Scan() {
-		i++
 		line := input.Text()
 
-		if line == "" {
-			emptyCount++
-			continue
-		}
-
-		cheatFile := fp.Base(file)
-		var cheatDir string
-		if fp.Dir(file) != args.rootDir {
-			cheatDir = fp.Base(fp.Dir(file)) + "/"
-		}
-
-		lineType := getLineType(i, emptyCount, line, item)
-		switch lineType {
-		case "section":
-			item.section = section
-			if itemMatch(item, args) {
-				items = append(items, item)
-			}
-			item = itemT{}
-			section = cheatDir + cheatFile + " :: " + line
-		case "desc":
-			item.desc += line + "\n"
-		case "info":
+		switch getLineType(line, inBlock) {
+		case lineSection:
+			title := unescapeTitle(str.TrimPrefix(line, "== "))
+			item = itemT{section: sheet + " :: " + title}
+		case lineDesc:
+			title := unescapeTitle(str.TrimPrefix(line, "."))
+			item.desc = "# " + title + "\n"
+		case lineInfo:
 			item.info += line + "\n"
-		case "new_item":
-			item.section = section
-			if itemMatch(item, args) {
-				items = append(items, item)
+		case lineDelimiter:
+			// closing delimiter ends the item
+			if inBlock {
+				if itemMatch(item, args) {
+					items = append(items, item)
+				}
+				item = itemT{section: item.section}
 			}
-			item = itemT{}
-			item.desc = line + "\n"
-		case "ignore":
-			continue
+			inBlock = !inBlock
 		}
-		emptyCount = 0
 	}
 	errExit(input.Err())
-
-	item.section = section
-	if itemMatch(item, args) {
-		items = append(items, item)
-	}
 
 	return items
 }
 
-// returns line types: "section", "desc", "info", "new_item" or "ignore"
-func getLineType(i, emptyCount int, line string, item itemT) string {
+func getLineType(line string, inBlock bool) int {
 	switch {
-	case emptyCount == 3 || i == 1:
-		return "section"
+	case line == "----":
+		return lineDelimiter
 
-	// ignore lines with underscores
-	case str.Replace(line, "=", "", -1) == "":
-		return "ignore"
+	case inBlock:
+		return lineInfo
 
-	case emptyCount == 1:
-		return "new_item"
+	case line == "":
+		return lineBlank
 
-	case str.HasPrefix(line, "# ") && item.info == "":
-		return "desc"
+	case str.HasPrefix(line, "= "):
+		return lineTitle
+
+	case str.HasPrefix(line, "== "):
+		return lineSection
+
+	// block attributes, document attributes and comments
+	case str.HasPrefix(line, "[") || str.HasPrefix(line, ":") ||
+		str.HasPrefix(line, "//"):
+		return lineMeta
+
+	case str.HasPrefix(line, ".") && !str.HasPrefix(line, "..") &&
+		!str.HasPrefix(line, ". "):
+		return lineDesc
 
 	default:
-		return "info"
+		return lineUnknown
 	}
+}
+
+// removes +text+ which protects a title from asciidoc substitutions
+func unescapeTitle(title string) string {
+	if len(title) > 2 && title[0] == '+' && title[len(title)-1] == '+' {
+		return title[1 : len(title)-1]
+	}
+	return title
+}
+
+func sheetName(file string) string {
+	return str.TrimSuffix(fp.Base(file), adocExt)
 }
 
 func itemMatch(item itemT, args argsT) bool {
@@ -412,7 +420,7 @@ func getAllFiles(rootDir string) []string {
 func filterFiles(files, names []string) []string {
 	var res []string
 	for _, f := range files {
-		if containsAny(fp.Base(f), names) {
+		if containsAny(sheetName(f), names) {
 			res = append(res, f)
 		}
 	}
@@ -469,7 +477,8 @@ func getFiles(dir string) []string {
 	errExit(err)
 	for _, f := range files {
 		file := fp.Join(dir, f.Name())
-		if !pathIsDir(file) && !skipFile(f.Name()) {
+		if fp.Ext(file) == adocExt && !pathIsDir(file) &&
+			!skipFile(f.Name()) {
 			res = append(res, file)
 		}
 	}
@@ -505,7 +514,7 @@ parameters must precede the query, otherwise they are keywords
 
 parameters:
 -s	case sensitive search
--d	dir containing cheatsheets (default: ~/.local/share/cheatsheets/)
+-d	dir containing .adoc cheatsheets (default: ~/.local/share/cheatsheets/)
 -c	only check syntax of all cheatsheets
 -h	this help
 

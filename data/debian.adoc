@@ -1,0 +1,36 @@
+= debian
+
+== config
+
+.list all package configs
+----
+debconf-show --listowners
+----
+
+.show grub non EFI configuration
+----
+debconf-show grub-pc
+----
+
+.show security support for installed packages (pkg: debian-security-support)
+----
+check-support-status
+----
+
+
+== upgrade
+
+.full updrade from a script
+----
+export DEBIAN_FRONTEND=noninteractive
+apt update
+apt full-upgrade -y -o Dpkg::Options::="--force-confdef" -o Dpkg::Options::="--force-confold"
+----
+
+.configure grub-pc from a script (non EFI)
+----
+BOOT_PART="$(findmnt /boot -n -o SOURCE)"
+BOOT_DISK="/dev/$(lsblk -o pkname -d -n ${BOOT_PART})"
+echo "grub-pc grub-pc/install_devices multiselect ${BOOT_DISK}" | debconf-set-selections
+echo "grub-pc grub-pc/install_devices_empty boolean false" | debconf-set-selections
+----

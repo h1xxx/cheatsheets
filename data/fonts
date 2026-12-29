@@ -1,9 +1,0 @@
-misc
-====
-
-# view font info incl. weights (from fonttools)
-ttx assets/geist_wght.woff2
-
-# compress ttf font to woff2
-woff2_compress JetBrainsMono[wght].ttf
-

@@ -1,0 +1,40 @@
+= apparmor
+
+== misc
+
+.show list of profiles and running processes
+----
+aa-status
+----
+
+.load profile in complain mode
+----
+aa-complain /etc/apparmor.d/usr.libexec.bluetooth.bluetoothd
+systemctl restart bluetoothd
+----
+
+.parse the logs and add the missing rules to profiles in complain mode
+----
+aa-logprof
+----
+
+.parse the journalctl logs and add the missing rules to profiles in complain mode
+----
+journalctl -k -g apparmor > aa.log
+aa-logprof -f aa.log
+----
+
+.load profile in enforce mode
+----
+aa-enforce /etc/apparmor.d/usr.libexec.bluetooth.bluetoothd
+----
+
+.check logs for a program
+----
+journalctl -k | grep -i apparmor | grep bluetooth
+----
+
+.see live apparmor logs
+----
+journalctl -k -f -g apparmor
+----

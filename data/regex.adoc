@@ -1,0 +1,23 @@
+= regex
+
+== misc
+
+.case insensitive string
+----
+(?i)str1
+---
+(?i)str1(?-i).*
+----
+
+.list of meta-characters
+----
+*      matches zero or more times
++      matches one or more times
+?      matches zero or one time
+\d     digit
+\D     not a digit
+\w     word - character class [a-zA-Z0-9_]
+\W     not a word - character class [^a-zA-Z0-9_]
+\s     whitespace
+\S     not a whitespace
+----
