@@ -2,7 +2,7 @@
 
 == tar
 
-.untar to another directory
+.untar to another (existing) directory
 ----
 tar xf file.tar -C /tmp/dir
 ----
@@ -12,7 +12,7 @@ tar xf file.tar -C /tmp/dir
 tar xf file.tar file_in_archive.txt
 ----
 
-.untar single file to another dir
+.untar single file to another dir (created if missing)
 ----
 tar xf file.tar file_in_archive.txt --one-top-level=/another_dir/
 ----
@@ -27,16 +27,16 @@ tar xf file.tar file_in_archive.txt -O
 tar tf file.tar
 ----
 
-.use zstd to decompress long archive
+.decompress tar archive compressed with zstd --long=31
 ----
-tar -I'zstd -17 --long=31 -T16' -xf archive.tar.zst
+tar -I'zstd --long=31' -xf archive.tar.zst
 ----
 
-.compress tar archive with zstd
+.compress tar archive with zstd (levels above 19 require --ultra)
 ----
-tar --sort=name -c dir1/ | zstd -17 -T16 --long=31 --ultra > dir1.tar.zst
+tar --sort=name -c dir1/ | zstd -17 -T16 --long=31 > dir1.tar.zst
 ---
-tar --sort=name -I'zstd -17 -T16 --long=31 --ultra' -cf dir1.tar.zst dir1/
+tar --sort=name -I'zstd -17 -T16 --long=31' -cf dir1.tar.zst dir1/
 ----
 
 
