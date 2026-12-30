@@ -22,7 +22,7 @@ dig +short smtp.mydomain.net | tail -n1
 dig ddg.co MX
 ----
 
-.query dns all records
+.query dns all records (many servers refuse ANY queries)
 ----
 dig ddg.co ANY
 ----
@@ -39,10 +39,15 @@ dig +trace ddg.co
 
 .show dns servers for a domain
 ----
-dig soa ddg.co
+dig ddg.co NS
 ----
 
-.query version of dns server
+.show primary dns server, admin contact and serial number of a domain
+----
+dig ddg.co SOA
+----
+
+.query version of dns server (often disabled on public servers)
 ----
 dig @8.8.8.8 version.bind chaos txt
 dig @8.8.8.8 -t txt -c chaos version.bind
@@ -58,7 +63,7 @@ dig @8.8.8.8 -t txt -c chaos hostname.bind
 
 .query trustanchor of unbound dns server
 ----
-dig 127.0.0.1 -t txt -c chaos trustanchor.unbound
+dig @127.0.0.1 -t txt -c chaos trustanchor.unbound
 ----
 
 .zone transfer
@@ -66,7 +71,12 @@ dig 127.0.0.1 -t txt -c chaos trustanchor.unbound
 dig axfr internal.inlanefreight.htb @10.1.1.1
 ----
 
-.query txt fields
+.query txt records
+----
+dig ddg.co TXT
+----
+
+.get external ip address via dns
 ----
 dig TXT +short o-o.myaddr.l.google.com @ns1.google.com
 ----
@@ -107,12 +117,7 @@ host 219.139.12.35
 nslookup ddg.co
 ----
 
-.query dns
-----
-nslookup ddg.co
-----
-
-.query all records
+.query all records (many servers refuse ANY queries)
 ----
 nslookup -type=any ddg.co
 ----
@@ -129,5 +134,5 @@ drill @208.67.222.222 ddg.co
 
 .get a domain ip address via http api
 ----
-curl -s "https://dns.google/resolve?name=example.com&type=A" | jq -r .Answer[0].data
+curl -s "https://dns.google/resolve?name=example.com&type=A" | jq -r '.Answer[0].data'
 ----
