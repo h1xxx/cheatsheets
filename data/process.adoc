@@ -4,6 +4,8 @@
 
 .show parent process id (ppid)
 ----
+ps -o ppid= -p <pid>
+---
 ps -lA
 ----
 
@@ -52,20 +54,20 @@ timeout -s 9 0.1 nc <host> <port>
 
 .kill all jobs
 ----
-kill -9 $(jobs -ps)
+kill -9 $(jobs -p)
 ----
 
 .kill a process on port 80
 ----
 fuser -k 80/tcp
 ---
-kill $(lsof -t -i:80 -sTCP:LISTEN)
+kill $(lsof -t -iTCP:80 -sTCP:LISTEN)
 ----
 
 
 == priority
 
-.show possibile priorities
+.show possible priorities
 ----
 chrt -m
 ----
@@ -102,7 +104,8 @@ filecap <file full path> none
 
 .list capabilities of programs
 ----
-getcap <path>
+getcap <file>
+getcap -r <dir>
 filecap <path>
 ----
 
@@ -119,8 +122,8 @@ ulimit -n 10000
 
 .set limits
 ----
-ulimit -Hr unlimited
-ulimit -Sr unlimited
+ulimit -Hr unlimited		# RTPRIO, hard limit
+ulimit -Sr unlimited		# RTPRIO, soft limit
 ulimit -l unlimited		# MEMLOCK
 ----
 
@@ -129,7 +132,7 @@ ulimit -l unlimited		# MEMLOCK
 prlimit --pid 15219 --nofile=1048576
 ----
 
-.show proces limits
+.show open files limit for a process
 ----
 cat /proc/<PID>/limits | grep '^Max open files'
 ----
@@ -139,7 +142,7 @@ cat /proc/<PID>/limits | grep '^Max open files'
 taskset --cpu-list 1,2 prog1
 ----
 
-.show informatin about numa nodes including free mem per node
+.show information about numa nodes including free mem per node
 ----
 numactl -H
 ----
@@ -151,7 +154,7 @@ numactl --cpunodebind=1 --membind=1 ls -l
 
 .set in sshd_config to use limits over ssh
 ----
-use_PAM yes
+UsePAM yes
 ----
 
 
@@ -159,16 +162,17 @@ use_PAM yes
 
 .run a program detached from a terminal with no output or input
 ----
-nohup /bin/prog </dev/null &>/dev/null
+nohup /bin/prog </dev/null &>/dev/null &
 ---
-nohup /bin/prog >/dev/null 2>&1 &
+nohup /bin/prog </dev/null >/dev/null 2>&1 &
 ---
-setsid /bin/prog >/dev/null 2>&1 &		# forked process
+setsid /bin/prog </dev/null >/dev/null 2>&1 &	# new session
 ---
-/bin/prog & disown				# bash only
+/bin/prog </dev/null &>/dev/null & disown	# bash only
 ----
 
 .show peak memory usage by the process
 ----
-grep ^VmPeak /proc/${PID}/status
+grep ^VmHWM /proc/${PID}/status    # physical (resident) memory
+grep ^VmPeak /proc/${PID}/status   # virtual memory
 ----
