@@ -7,7 +7,7 @@
 udevadm info -a /dev/fb0
 ----
 
-.export udev rules to a file
+.export udev database to a file (including rules)
 ----
 udevadm info --export-db > udev.txt
 ----
@@ -43,16 +43,16 @@ lshw -c network -businfo
 grep PCI_SLOT_NAME /sys/class/net/*/device/uevent
 ----
 
-.find pci slot for devices in /sys/bus/pci/slot/
+.find pci slot for devices in /sys/bus/pci/slots/
 ----
-dmidecode –t slot
+dmidecode -t slot
 ---
 lspci -s <slot id>
 ----
 
 .power off a pci device in slot 1
 ----
-echo 0 > /sys/bus/pci/slot/1/power
+echo 0 > /sys/bus/pci/slots/1/power
 ----
 
 .remove a pci device
@@ -65,16 +65,15 @@ echo 1 > /sys/bus/pci/devices/0000\:01\:00.1/remove
 echo 1 > /sys/bus/pci/rescan
 ----
 
-.give write access to usb devices
+.give write access to usb devices (number must be above 50 to override default rules)
 ----
-echo 'SUBSYSTEM=="usb", MODE="0660", GROUP="plugdev"' > /etc/udev/rules.d/00-usb-permissions.rules
-udevadm control --reload-rules
+echo 'SUBSYSTEM=="usb", MODE="0660", GROUP="plugdev"' > /etc/udev/rules.d/98-usb-permissions.rules
 udevadm control --reload-rules && udevadm trigger
 ----
 
 .give write access to specific usb device
 ----
-echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="f0f2", ATTRS{idProduct}=="f073", MODE="0666"' > /etc/udev/rules.d/00-usb-permissions.rules
+echo 'SUBSYSTEM=="usb", ATTRS{idVendor}=="f0f2", ATTRS{idProduct}=="f073", MODE="0666"' > /etc/udev/rules.d/99-usb-f0f2-f073.rules
 udevadm control --reload-rules && udevadm trigger
 ----
 
@@ -83,7 +82,7 @@ udevadm control --reload-rules && udevadm trigger
 lsusb -t
 BUS_SHORT=1
 PORT_SHORT=6
-cat /sys/bus/usb/devices/${BUS_SHORT]-${PORT_SHORT}/manufacturer
+cat /sys/bus/usb/devices/${BUS_SHORT}-${PORT_SHORT}/manufacturer
 BUS=001
 DEV=030
 ls -l /dev/bus/usb/${BUS}/${DEV}
@@ -102,18 +101,18 @@ echo 3 > /proc/sys/vm/drop_caches
 getconf PAGESIZE
 ----
 
-.obtaining info from /proc/meminfo (todo: verify)
+.obtaining info from /proc/meminfo
 ----
 total used memory = memtotal - memfree
 non cache/buffer memory = total used memory - (buffers+cached memory)
 buffers = buffers
 cached memory = cached + sreclaimable - shmem
-swap = swaptotal - swapfree
+used swap = swaptotal - swapfree
 ----
 
-.check statistics on how cpu and memory are overcommited on the system
+.check statistics on how cpu, memory and io are overcommitted on the system
 ----
-cat /proc/pressure
+grep . /proc/pressure/*
 ----
 
 .allocate 8GB of hugepages (4096 pages * 2 MB/page = 8 GB)
@@ -168,19 +167,25 @@ cat /proc/$PID/smaps | grep Rss | awk '{sum+=$2;} END{print sum/1024;}'
 vmstat -s
 ----
 
-.see cached files using memory
+.see how much of a file or a directory is cached in memory
 ----
-slabtop
+fincore <file>
+---
+vmtouch -v <dir>
 ----
 
-.Check kernel memory usage
+.check kernel memory usage
 ----
+slabtop
+---
 slabtop -o
 ----
 
 .check process memory maps
 ----
-cat /proc/meminfo
+cat /proc/$PID/maps
+---
+pmap -x $PID
 ----
 
 .see what memory each process is using
@@ -196,7 +201,7 @@ smem -k
 
 == time
 
-.chrony commands
+.chronyc commands
 ----
 offline		bring all sources offline
 online		bring all sources online
@@ -299,7 +304,7 @@ cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor
 .change cpu scaling governor
 ----
 for f in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do
-	cat governor_name > "${f}";
+	echo performance > "${f}";
 done
 ----
 
@@ -362,7 +367,7 @@ nvidia-smi drain --pciid ${id} --modify 0
 nvidia-smi -q -d SUPPORTED_CLOCKS
 ----
 
-.set memory and graphics
+.set memory and graphics clocks
 ----
 nvidia-smi -ac <MEM clock,Graphics clock>
 ----
@@ -417,9 +422,14 @@ journalctl --rotate
 journalctl --vacuum-time=1s
 ----
 
-.show kernel logs from 5 last boots
+.show kernel logs from 5 boots ago
 ----
 journalctl -k -b -5
+----
+
+.show kernel logs from 5 last boots
+----
+for i in {-4..0}; do journalctl --no-pager -k -b "${i}"; done | less
 ----
 
 .boot systemd into a debug shell, add to kernel parameters
@@ -444,7 +454,7 @@ loadkeys pl
 
 .list the keycodes mapped to keys
 ----
-dumpkeys -l
+dumpkeys --keys-only
 ----
 
 .find the keycodes
@@ -470,12 +480,14 @@ man -k usb || apropos usb
 mandb
 ----
 
-.suspend computer (S3)
+.suspend computer (S3, if supported)
 ----
+cat /sys/power/mem_sleep   # [deep] is S3, [s2idle] is low-power idle
+echo deep > /sys/power/mem_sleep
 echo mem > /sys/power/state
 ----
 
-.shuting down the system
+.shutting down the system
 ----
 shutdown -P now			power off now
 shutdown -r now			reboot now
@@ -484,7 +496,7 @@ shutdown -r 10 'sys update'	reboot in 10 minutes with a reason
 shutdown -c			cancel a scheduled shutdown
 ----
 
-.freeze computer (low-power idle) (S1)
+.freeze computer (low-power idle, s2idle)
 ----
 echo freeze > /sys/power/state
 ----
@@ -521,7 +533,7 @@ cat /proc/swaps
 <M>				sort by memory usage
 <F>, select col, <s>, <q>	sort by chosen column
 <x>				highlight sort column
-<z>				disable colored output
+<z>				toggle colored output
 <W>				write config to ~/.config/procps/toprc
 ----
 
@@ -558,19 +570,19 @@ lsusb -t
 usb-devices
 ----
 
-.get a list off all built-in kernel modules
+.get a list of all built-in kernel modules
 ----
 cat /lib/modules/$(uname -r)/modules.builtin
 ----
 
-.find parameteres for built-in kernel module
+.find parameters for built-in kernel module
 ----
 ls /sys/module/ath9k/parameters
 ----
 
-.find parameters for a loaded loadable module
+.find parameters for a loadable module
 ----
-modinfo module_name
+modinfo -p module_name
 ----
 
 .find which modules are used
@@ -582,7 +594,7 @@ hwinfo | grep Modules
 ----
 echo vfio-pci >> /etc/modules-load.d/vfio-pci.conf
 echo "options vfio-pci ids=10de:2531,10de:228e" >> /etc/modprobe.d/vfio-pci.conf
-update-initramfs
+update-initramfs -u
 ----
 
 .reload modules-load.d
@@ -593,7 +605,7 @@ systemctl restart systemd-modules-load.service
 
 == uefi
 
-.show boot entires
+.show boot entries
 ----
 efibootmgr -v
 ----
@@ -609,7 +621,7 @@ efibootmgr -v -c -d /dev/sda -p 1 -l '\EFI\SYSLINUX\syslinux.efi' -L SYSLINUX --
 
 .show boot order
 ----
-efibootmgr -o
+efibootmgr | grep BootOrder
 ----
 
 .change boot order
