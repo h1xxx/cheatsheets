@@ -9,13 +9,18 @@
 
 .run a script every 30 minutes
 ----
-0/30 * * * * /root/script.sh
+0,30 * * * * /root/script.sh
 ---
 */30 * * * * /root/script.sh
 ----
 
-.run command after reboot
+.run command after reboot (when the cron daemon starts, other services may not be up yet)
 ----
 @reboot /bin/touch /home/x
 @reboot sleep 20; /bin/systemctl restart hostapd
+----
+
+.check syntax of a crontab file without installing it (debian)
+----
+crontab -n file
 ----
