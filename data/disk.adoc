@@ -109,14 +109,27 @@ sfdisk -T
 parted -s /dev/sda mklabel msdos
 parted -s /dev/sda mkpart primary ext4 1MiB 256GiB
 parted -s /dev/sda mkpart primary ext4 256GiB 100%
----
-sgdisk --new 1::+2M --typecode=1:ef02 --change-name=1:'BIOS boot partition' /dev/sda
-sgdisk --new 2::+100M --typecode=2:ef00 --change-name=2:'EFI System' /dev/sda
+----
+
+.create gpt partitions for efi systems: esp with shim, /boot with kernel and grub, root
+----
+sgdisk --new 1::+128M --typecode=1:ef00 --change-name=1:'EFI System' /dev/sda
+sgdisk --new 2::+1G --typecode=2:8300 --change-name=2:'Linux boot' /dev/sda
 sgdisk --new 3::-0 --typecode=3:8300 --change-name=3:'Linux root filesystem' /dev/sda
----
-sgdisk --new 1:+2M:+1G --typecode=1:ef02 /dev/sda	# boot bios part 1
-sgdisk --attributes 1:set:2 /dev/sda	 # set attr 'legacy BIOS bootable'
-sgdisk --new 2::-0 --typecode=2:8300 /dev/sda	# root part 2 till the end
+mkfs.fat -F32 /dev/sda1   # mount on /boot/efi
+mkfs.ext4 /dev/sda2       # mount on /boot
+mkfs.ext4 /dev/sda3       # mount on /
+----
+
+.create gpt partitions for legacy bios systems: grub core image, /boot with kernel and grub, root
+----
+sgdisk --new 1::+2M --typecode=1:ef02 --change-name=1:'BIOS boot partition' /dev/sda
+sgdisk --new 2::+1G --typecode=2:8300 --change-name=2:'Linux boot' /dev/sda
+sgdisk --new 3::-0 --typecode=3:8300 --change-name=3:'Linux root filesystem' /dev/sda
+# part 1 is used raw by grub, no filesystem
+mkfs.ext4 /dev/sda2       # mount on /boot
+mkfs.ext4 /dev/sda3       # mount on /
+grub-install --target=i386-pc /dev/sda
 ----
 
 .create a partition 1 with a specific PARTUUID
