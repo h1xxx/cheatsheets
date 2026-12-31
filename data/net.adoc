@@ -78,7 +78,7 @@ avahi-browse -vDa
 
 .send email via smtp
 ----
-swaks --to recipient@example.com --from your-email@gmail.com --server smtp.gmail.com --port 587 --auth LOGIN --auth-user your-email@gmail.com --auth-password your-app-password --tls --data "Subject: Test Email\n\nThis is a test email from the command line."
+swaks --to recipient@example.com --from your-email@gmail.com --server smtp.gmail.com --port 587 --auth LOGIN --auth-user your-email@gmail.com --auth-password your-app-password --tls --header "Subject: Test Email" --body "This is a test email from the command line."
 ----
 
 .do a handshake with a bittorrent client (info hash has 40 hex digits)
@@ -168,9 +168,9 @@ nft flush chain family_type table_name chain_name
 nft list set inet main_table blackhole_ipv4
 ----
 
-.add elements to a static blacklist set
+.add elements to a blacklist set
 ----
-nft add element inet main_table blacklist_ipv4 { 5.6.7.8/32 }
+nft add element inet main_table blackhole_ipv4 { 5.6.7.8/32 }
 ----
 
 .add a rule at the top of the chain
