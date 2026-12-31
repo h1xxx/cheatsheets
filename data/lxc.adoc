@@ -14,20 +14,20 @@ lxc-execute -n lnx -P /tmp/ -- /bin/bash
 lxc-execute -n lnx -P /tmp/ -- /bin/bash -c /bin/ls
 ----
 
-.start a container
+.start a container in foreground with a custom init command
 ----
-lxc-start -n lnx -F -P /tmp/ /bin/bash
+lxc-start -n lnx -F -P /tmp/ -- /bin/bash
 ----
 
-.start an unprivilaged container in foreground as a regular user
+.start an unprivileged container in foreground as a regular user
 ----
 systemd-run --user --scope -p "Delegate=yes" lxc-start -F -n cont_1
----
-systemd-run --user --scope -p "Delegate=yes" lxc-start -n cont_1
 ----
 
-.start an unprivilaged container in background as a regular user
+.start an unprivileged container in background as a regular user
 ----
+systemd-run --user --scope -p "Delegate=yes" lxc-start -n cont_1
+---
 systemd-run --user -r -p "Delegate=yes" lxc-start -F -n cont_1
 ----
 
@@ -40,7 +40,12 @@ lxc-create -n cont_1 -t debian -- -r bookworm
 ----
 lxc-create --name cont_1 --template download -- --dist debian --release bookworm --arch amd64
 ---
-lxc-create --name cont_1 --template download -- --dist alpine --release 3.19 --arch amd64
+lxc-create --name cont_1 --template download -- --dist alpine --release 3.25 --arch amd64
+----
+
+.list containers available on linuxcontainers.org
+----
+curl -s https://images.linuxcontainers.org/meta/1.0/index-system | cut -d';' -f1-4
 ----
 
 
@@ -98,30 +103,44 @@ lxc.mount.entry = mqueue dev/mqueue mqueue defaults,optional,create=dir 0 0
 
 .mount host directory /home to /tmp/home in a container
 ----
-lxc.mount.entry = /home/ tmp/home none bind 0 0
+lxc.mount.entry = /home/ tmp/home none bind,create=dir 0 0
 ----
 
 .run a command on startup
 ----
-lxc.init.cmd=/bin/ksh
+lxc.init.cmd = /bin/ksh
 ----
 
-.don't write changes to container
+.destroy the container on shutdown, including all its data
 ----
 lxc.ephemeral = 1
+----
+
+.run a temporary copy, without writing changes to the original container
+----
+lxc-copy -n cnt1 -N cnt1_tmp -e
 ----
 
 .drop capabilities
 ----
 lxc.cap.drop = mac_admin mac_override sys_time sys_module sys_rawio
----
-lxc.cgroup.devices.allow =
-lxc.cgroup.devices.deny =
 ----
 
-.map user from the host system to the same uid
+.clear inherited device access rules (cgroup v2; use lxc.cgroup for v1)
+----
+lxc.cgroup2.devices.allow =
+lxc.cgroup2.devices.deny =
+----
+
+.map user 1002 from the host system to the same uid and gid
 ----
 lxc.idmap = u 0 100000 1002
 lxc.idmap = u 1002 1002 1
 lxc.idmap = u 1003 101003 64533
+lxc.idmap = g 0 100000 1002
+lxc.idmap = g 1002 1002 1
+lxc.idmap = g 1003 101003 64533
+# add to /etc/subuid and /etc/subgid, for the user starting the container
+root:100000:65536
+root:1002:1
 ----
