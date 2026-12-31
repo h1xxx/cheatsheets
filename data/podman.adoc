@@ -4,7 +4,9 @@
 
 .install with deps
 ----
-apt install podman uidmap dbus-x11 slirp4netns
+apt install podman uidmap dbus-user-session passt   # podman 5 and newer
+---
+apt install podman uidmap dbus-user-session slirp4netns   # podman 4
 ----
 
 
@@ -25,7 +27,7 @@ podman start -ai my_debian_container
 podman exec -it tmp-cnt bash
 ----
 
-.attach stdout/stderr to a running container
+.attach to the main process of a running container (detach with ctrl-p,ctrl-q if run with -it)
 ----
 podman attach tmp-cnt
 ----
@@ -35,9 +37,11 @@ podman attach tmp-cnt
 podman rm my_debian_container
 ----
 
-.remove all containers
+.remove all containers (-f removes also the running ones)
 ----
 podman rm -a
+---
+podman rm -af
 ----
 
 .create and run a container in detached mode
@@ -67,9 +71,9 @@ podman stop my_debian_container
 podman restart my_debian_container
 ----
 
-.start/stop/restart all container
+.start/stop/restart all containers
 ----
-podman start -a
+podman start --all
 podman stop -a
 podman restart -a
 ----
@@ -120,14 +124,16 @@ podman run -d -p 8080:80 --name nginx-debian my-nginx-debian
 podman inspect cnt1
 ----
 
-.show info about the container
+.show live resource usage of the container
 ----
 podman stats cnt1
 ----
 
-.show stdout from the container program
+.show stdout and stderr from the container program (-f to follow)
 ----
 podman logs cnt1
+---
+podman logs -f cnt1
 ----
 
 .print more information on a command
@@ -138,8 +144,10 @@ podman --log-level=debug ps -a
 
 == images
 
-.pull a container image from a registry (docker hub by default)
+.pull a container image from a registry (short names are resolved with /etc/containers/registries.conf)
 ----
+podman pull docker.io/library/debian:12
+---
 podman pull debian:12
 ----
 
@@ -166,7 +174,7 @@ podman image rm new-nginx-debian
 
 == cleanup
 
-.remove everything
+.remove everything: all containers, images, volumes and networks
 ----
 podman system reset
 ----
