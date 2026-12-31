@@ -12,7 +12,14 @@ docker run -u "$(id -u user1):$(id -g user1)" -it debian:bookworm bash
 docker container exec -it container_name bash
 ----
 
-.remove unsused images
+.remove unused images
+----
+docker image prune		# only dangling (untagged) images
+---
+docker image prune -a		# all images not used by a container
+----
+
+.remove stopped containers, unused networks, dangling images and build cache
 ----
 docker system prune -f
 ----
@@ -24,13 +31,15 @@ images			list all images
 ps			list currently running containers
 ps -a			list all containers
 run -it busybox sh	run interactive shell
-rm d3a0f8b42ecc		delete container/image with specific hashes
+rm d3a0f8b42ecc		delete container with a specific hash
 rmi			delete image
-volume prune		delete all dangling volumes
-system prune -a		delete all images
+volume prune		delete unused anonymous volumes
+volume prune -a		delete all unused volumes, including named ones
+system prune -a		delete all unused images, stopped containers,
+			unused networks and build cache
 ----
 
-.list image hashes with status exited
+.list container hashes with status exited
 ----
 docker ps -a -q -f status=exited
 ----
@@ -46,12 +55,12 @@ docker images -f dangling=true
 docker volume ls -f dangling=true
 ----
 
-.run docker file with two tags
+.build image from a dockerfile with two tags
 ----
 docker build -f dockerfile1 -t 'repo1:2010-01-01' -t 'repo1:latest' .
 ----
 
-.run and remove image
+.run container and remove it on exit
 ----
 docker run --rm image_name
 ----
@@ -60,6 +69,7 @@ docker run --rm image_name
 ----
 XSOCK=/tmp/.X11-unix
 XAUTH=/tmp/.docker.xauth
+xauth nlist $DISPLAY | sed 's/^..../ffff/' | xauth -f $XAUTH nmerge -
 docker run -ti --shm-size 4G -e DISPLAY \
 	-v $XSOCK:$XSOCK -v $XAUTH:$XAUTH \
 	-e XAUTHORITY=$XAUTH --device /dev/snd arch_ff:Dockerfile
@@ -67,23 +77,25 @@ docker run -ti --shm-size 4G -e DISPLAY \
 
 .Dockerfile keywords
 ----
-ADD 		copies the files from a source on the host into the
-		container’s own filesystem at the set destination
-CMD 		can be used for executing a specific command within
-		the container
+ADD 		copies files from the build context or a URL into the
+		image, local tar archives are extracted
+COPY		copies files from the build context or another build
+		stage into the image
+CMD 		sets the default command, or default arguments for
+		ENTRYPOINT, overridden by 'docker run' arguments
 ENTRYPOINT	sets a default application to be used every time a
 		container is created with the image
 ENV 		sets environment variables
-EXPOSE		associates a specific port to enable networking between
-		the container and the outside world
+EXPOSE		documents the port the container listens on, use
+		'docker run -p' to publish it
 FROM		defines the base image used to start the build process
-MAINTAINER	defines a full name and email address of the image
-		creator
-RUN		is the central executing directive for Dockerfiles
-USER		sets the UID (or username) which is to run the container
-VOLUME		is used to enable access from the container to a
-		directory on the host machine
-WORKDIR		sets the path where the command, defined with CMD, is
-		to be executed
-LABEL		allows you to add a label to your docker image
+MAINTAINER	deprecated, use LABEL
+RUN		executes a command during the build
+USER		sets the UID (or username) used by RUN, CMD and
+		ENTRYPOINT
+VOLUME		creates a mount point backed by an anonymous volume,
+		use 'docker run -v' to mount a host directory
+WORKDIR		sets the working directory for RUN, CMD, ENTRYPOINT,
+		COPY and ADD
+LABEL		adds metadata to the image, e.g. a maintainer
 ----
