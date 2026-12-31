@@ -7,7 +7,7 @@
 ip addr add 192.168.1.1/24 broadcast 192.168.1.255 dev eth0
 ----
 
-.add a defualt route for packets for a device
+.add a default route for packets for a device
 ----
 ip route add default via 192.168.1.1 dev eth0
 ----
@@ -54,7 +54,12 @@ ip link set dev eth0 address AA:BB:CC:DD:EE:FF
 
 .show information on the interface incl. negotiated speed
 ----
-ethtool -I eth0
+ethtool eth0
+----
+
+.show driver info for the interface
+----
+ethtool -i eth0
 ----
 
 .lower the speed of ethernet iface
@@ -193,15 +198,15 @@ sudo iptables -D INPUT ${line_id}
 
 .add a rule
 ----
-iptables -A INPUT -p TCP –dport 80 -j ACCEPT
+iptables -A INPUT -p tcp --dport 80 -j ACCEPT
 ----
 
 .add a drop rule
 ----
-iptables -A INPUT -p TCP –dport 22 -j DROP
+iptables -A INPUT -p tcp --dport 22 -j DROP
 ----
 
-.removes all the rules in INPUT table
+.removes all the rules in INPUT chain
 ----
 iptables -F INPUT
 ----
@@ -234,7 +239,7 @@ iptables -A OUTPUT ! -o lo -p udp --dport 53 -j DROP
 
 == sys connections
 
-.show open network connections and unix sockets with ss (netstat's deprecated)
+.show open network connections and unix sockets with ss (netstat is deprecated)
 ----
 # ss - most useful parameters
 -u      show udp only
@@ -330,9 +335,9 @@ ping -M do -s 1500 -c 1 www.example.com
 masscan --src-ip <victim_ip> -p 23 0.0.0.0/0 --rate=80000
 ----
 
-.wake onther host on lan via magic packet (wol)
+.wake another host on lan via magic packet (wol)
 ----
-wakeonlan  21:53:1c:42:86:dd
+wakeonlan 21:53:1c:42:86:dd
 ----
 
 .get external ip from a service
@@ -602,9 +607,9 @@ wg genkey | tee private.key | wg pubkey > public.key
 
 == bird
 
-.show config
+.show protocol status
 ----
-bird> show protocols all
+show protocols all   # run inside 'birdc'
 ----
 
 
