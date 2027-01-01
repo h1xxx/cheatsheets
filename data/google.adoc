@@ -25,28 +25,16 @@ intitle:"confidential report"
 .find term in page body text
 ----
 intext:"password reset"
----
-inbody:"password reset"
 ----
 
-.view cached version of webpage
+.view old version of webpage (google cache was removed)
 ----
-cache:example.com
-----
-
-.find pages linking to specific webpage
-----
-link:example.com
+https://web.archive.org/web/*/example.com
 ----
 
-.find related websites
+.find pages by date
 ----
-related:example.com
-----
-
-.get webpage summary information
-----
-info:example.com
+linux kernel after:2023-01-01 before:2023-12-31
 ----
 
 .get word definitions
@@ -54,9 +42,9 @@ info:example.com
 define:phishing
 ----
 
-.search for numbers in range
+.search for numbers in range (unreliable)
 ----
-site:example.com numrange:1000-2000
+site:example.com 1000..2000
 ----
 
 .exact phrase search
@@ -97,17 +85,17 @@ site:example.com AND (inurl:admin OR inurl:login)
 "linux" OR "ubuntu" OR "debian"
 ----
 
-.exclude specific terms with NOT
+.exclude specific terms with minus (NOT is not supported)
 ----
-site:bank.com NOT inurl:login
-----
-
-.wildcard search for any character/word
-----
-site:socialnetwork.com filetype:pdf user* manual
+site:bank.com -inurl:login
 ----
 
-.numerical range search
+.wildcard search for any word (doesn't match parts of a word)
+----
+site:socialnetwork.com filetype:pdf "user * manual"
+----
+
+.numerical range search (unreliable)
 ----
 site:ecommerce.com "price" 100..500
 ----
@@ -189,7 +177,7 @@ site:example.com (filetype:bak OR filetype:backup)
 site:example.com (filetype:sql OR filetype:db)
 ----
 
-.find credential files
+.find pages mentioning passwords
 ----
 site:example.com (intext:password OR intext:passwd)
 ----
@@ -230,30 +218,24 @@ intitle:login
 intitle:"admin panel"
 ----
 
-.intext/inbody operator - term in body text
+.intext operator - term in body text (inbody is for bing)
 ----
 intext:password
-inbody:"error message"
+intext:"error message"
 ----
 
-.cache operator - cached version
+.before/after operators - date limits
 ----
-cache:example.com
-----
-
-.link operator - pages linking to site
-----
-link:example.com
+before:2023
+after:2023-06-15
 ----
 
-.related operator - similar sites
+.removed operators - no longer work
 ----
-related:example.com
-----
-
-.info operator - site information
-----
-info:example.com
+cache:
+link:
+related:
+info:
 ----
 
 .define operator - word definitions
@@ -276,15 +258,14 @@ allinurl:admin login panel
 allintitle:private confidential document
 ----
 
-.wildcard operator - any character/word
+.wildcard operator - any word
 ----
-admin* panel
+"admin * panel"
 "user * guide"
 ----
 
-.range operator - numerical ranges
+.range operator - numerical ranges (unreliable)
 ----
-..
 100..500
 2020..2023
 ----
@@ -302,7 +283,8 @@ admin* panel
 
 .boolean operators - logical operations
 ----
-AND
-OR
-NOT
+AND	both terms, same as a space
+OR	either term, same as |
+-	exclude a term, there is no NOT
+( )	group terms
 ----
