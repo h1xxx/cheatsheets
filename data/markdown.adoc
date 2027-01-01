@@ -10,6 +10,15 @@ pandoc -s --pdf-engine xelatex -o out.pdf file.md
 
 == commonmark
 
+.headings (pandoc needs an empty line above)
+----
+# heading 1
+
+## heading 2
+
+###### heading 6
+----
+
 .new line
 ----
 <two trailing spaces>
@@ -22,12 +31,12 @@ pandoc -s --pdf-engine xelatex -o out.pdf file.md
 enter non breaking space <C-k><space><space> followed by an empty line
 ----
 
-.draw a line
+.draw a line (needs an empty line above, otherwise text becomes a heading)
 ----
 ---------------
 ----
 
-.italic text*
+.italic text
 ----
 *text*
 ----
@@ -47,26 +56,48 @@ enter non breaking space <C-k><space><space> followed by an empty line
 \*
 ----
 
-.blockquote
+.inline code
+----
+`code`
+---
+``code with a ` backtick``
+----
+
+.code block with optional syntax highlighting
+----
+```bash
+echo "hello"
+```
+----
+
+.code block by indenting with 4 spaces (needs an empty line above)
+----
+    echo "hello"
+----
+
+.blockquote (pandoc needs an empty line above)
 ----
 > text
 ----
 
-.numbered bullet points
+.bullet points with a paragraph and a blockquote
 ----
 * bullet 1
-   Text that's in a paragraph
-   > blockquote with a paragraph
+
+  Text that's in a paragraph
+
+  > blockquote with a paragraph
+
 * bullet 2
 ----
 
-.unordered list
+.unordered list (pandoc needs an empty line above)
 ----
 - item 1
 - item 2
 ----
 
-.ordered list
+.ordered list (pandoc needs an empty line above)
 ----
 1. item 1
 2. item 2
@@ -77,7 +108,7 @@ enter non breaking space <C-k><space><space> followed by an empty line
 1996\. line that is not a list
 ----
 
-.nested bullet points and lists
+.nested bullet points
 ----
 * list 1
   * nested list 1
@@ -86,7 +117,7 @@ enter non breaking space <C-k><space><space> followed by an empty line
   * nested list 1
 ----
 
-.nested bullet points and lists
+.ordered lists nested in bullet points
 ----
 + list 1
   1. nested list 1
@@ -102,17 +133,29 @@ enter non breaking space <C-k><space><space> followed by an empty line
 
 .inline link
 ----
-[google](http://www.duckduckgo.com)
+[duckduckgo](http://www.duckduckgo.com)
 ----
 
-.reference style link link
+.reference style link (needs an empty line above the definition)
 ----
 text [link] text
-...
+
 [link]: http://commonmark.org/help/images/favicon.png
 ----
 
-.a table (colons mark the alignment)
+.image
+----
+![description](image.png)
+---
+![description](image.png "title")
+----
+
+.image that links to a page
+----
+[![description](image.png)](http://www.duckduckgo.com)
+----
+
+.a table (colons mark the alignment; pandoc needs an empty line above)
 ----
 | header | header | header |
 |--------|:------:|-------:|
