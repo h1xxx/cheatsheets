@@ -4,7 +4,7 @@
 
 .adb commands
 ----
-root			enable root on adb shell
+root			restart adbd as root (userdebug/eng builds only)
 devices			list connected devices
 shell			launch an interactive shell
 shell <cmd>		run a command on a device
@@ -43,14 +43,22 @@ adb shell pm list packages -e
 adb shell pm list packages -d
 ----
 
-.backup data from an app (installed apk needs to have backup option enabled)
+.backup data from an app (deprecated)
 ----
+# apk needs to have backup option enabled, and also be debuggable if it
+# targets android 12+
 adb backup -noapk com.whatsapp
 ----
 
-.show log with model version info
+.show log
 ----
-adb catlog
+adb logcat
+----
+
+.show model and version info
+----
+adb shell getprop ro.product.model
+adb shell getprop ro.build.fingerprint
 ----
 
 
@@ -61,9 +69,9 @@ adb catlog
 getprop					list configuration settings
 getprop ro.crypto.state			verify if device is encrypted
 settings				show help on settings command
-settings list {system,secure,global}	list settings
+settings list <system|secure|global>	list settings
 settings list --lineage system		list lineage system settings
-settings put <setting> <val>		change a setting
+settings put <namespace> <setting> <val>	change a setting
 ----
 
 .package management
@@ -81,7 +89,8 @@ pm grant <pkg> <permission>		add permission to an app
 dumpsys -h				show help on dumpsys command
 dumpsys -l				list all services
 dumpsys <service>			show all info on a service
-dumpsys window a			show opened app windows
+dumpsys window w			show opened windows
+dumpsys window visible-apps		show visible app windows
 ----
 
 .program management
@@ -94,13 +103,13 @@ am force-stop <pkg>			close an app
 sm					show help on sm command
 sm list-disks				list disks
 sm list-volumes				list volumes
-sm format public:179_33			format volume
-sm mount public:179_33			mount volume
+sm format public:179,33			format volume
+sm mount public:179,33			mount volume
 ----
 
 .screen capture
 ----
-screencap -p > <jpg file>		screenshot
+screencap -p <png file>			screenshot
 screenrecord <mp4 file>			screen capture
 ----
 
@@ -111,7 +120,10 @@ reboot -p				# poweroff / shutdown
 am start -n android/com.android.internal.app.ShutdownActivity
 am start -a com.android.internal.intent.action.REQUEST_SHUTDOWN
 svc power shutdown
-am start -a android.intent.action.ACTION_REQUEST_SHUTDOWN --ez KEY_CONFIRM true --activity-clear-task
+---
+# before android 8
+am start -a android.intent.action.ACTION_REQUEST_SHUTDOWN \
+  --ez android.intent.extra.KEY_CONFIRM true --activity-clear-task
 ----
 
 .shutdowns and restarts with setprop; commands:
@@ -134,7 +146,7 @@ ro.crypto.type		encryption type: block (FDE) or file (FBE)
 ----
 system screen_brightness 50
 ---
-find . -name '*brightness' 2>/dev/null
+find /sys -name '*brightness' 2>/dev/null
 echo 50 > /sys/devices/platform/s5p-mipi-dsim.1/backlight/panel/brightness
 ----
 
@@ -146,7 +158,9 @@ more /system/usr/keylayout/qwerty.kl
 .find requested permissions from an apk manifest (aapt is in Android SDK)
 ----
 aapt d permissions <apk file>
-grep -a 'android\.permission' <apk file> | sed 's/android.permission/\n&/g'
+---
+unzip -p <apk file> AndroidManifest.xml | tr -d '\0' \
+  | grep -ao 'android\.permission\.[A-Z_]*' | sort -u
 ----
 
 .wallpaper file location
@@ -186,6 +200,7 @@ input tap 700 2000
 adb shell dumpsys deviceidle whitelist +com.android.messaging
 adb shell dumpsys deviceidle force-idle
 ... test with sms from another device ...
+adb shell dumpsys deviceidle unforce
 ----
 
 
@@ -193,17 +208,24 @@ adb shell dumpsys deviceidle force-idle
 
 .verify image
 ----
+ssh-keygen -Y verify -f allowed_signers -I contact@grapheneos.org \
+  -n "factory images" -s <device>-install-<version>.zip.sig \
+  < <device>-install-<version>.zip
+---
+# old releases
 signify -Cp factory.pub -x sargo-factory-2022021721.zip.sig
 ----
 
 
 == misc
 
-.add a number to blocked list
+.add a number to blocked list (needs adb root)
 ----
-adb shell content insert --uri content://contacts/blocked_numbers \
-  --bind data1:s:"+1234567890"
+adb shell content insert --uri content://com.android.blockednumber/blocked \
+  --bind original_number:s:"+1234567890"
 ---
-adb shell sqlite3 /data/data/com.android.providers.contacts/databases/contacts2.db
-INSERT INTO table_name (phone_number, is_blocked) VALUES ('+1234567890', 1);
+adb shell
+cd /data/data/com.android.providers.blockednumber/databases
+sqlite3 blockednumbers.db
+INSERT INTO blocked (original_number) VALUES ('+1234567890');
 ----
