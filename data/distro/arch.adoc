@@ -17,9 +17,14 @@ pacman -Ss zip
 pacman -Q
 ----
 
-.find information about a package
+.find information about an installed package
 ----
 pacman -Qi package
+----
+
+.find information about a package in repositories
+----
+pacman -Si package
 ----
 
 .find installed package by name
@@ -29,15 +34,25 @@ pacman -Qs zip
 
 .find an installed package containing the file
 ----
-pacman -Qo bin/xargs
+pacman -Qo /usr/bin/xargs
 ----
 
-.delete all cached packages
+.delete cached packages that are not installed anymore
 ----
 pacman -Sc
 ----
 
+.delete all cached packages
+----
+pacman -Scc
+----
+
 .update package database
+----
+pacman -Sy
+----
+
+.update files database (needed by -F)
 ----
 pacman -Fy
 ----
@@ -47,9 +62,9 @@ pacman -Fy
 pacman -Fl package
 ----
 
-.list packages that own a file
+.find a not installed package containing the file
 ----
-pacman -Qo /usr/lib/file
+pacman -F xargs
 ----
 
 .remove a package
@@ -62,12 +77,12 @@ pacman -R package
 pacman -Rs package
 ----
 
-.list all orphanated packages
+.list all orphaned packages
 ----
 pacman -Qdt
 ----
 
-.remove all orphanated packages
+.remove all orphaned packages
 ----
 pacman -Rsn $(pacman -Qdtq)
 ----
@@ -87,19 +102,20 @@ pacman -Sy --noconfirm archlinux-keyring
 
 .update key manually
 ----
-gpg --keyserver pool.sks-keyservers.net --recv-keys 3B94A80E50A477C7
+pacman-key --keyserver keyserver.ubuntu.com --recv-keys 3B94A80E50A477C7
+pacman-key --lsign-key 3B94A80E50A477C7
 ----
 
 .add this line in /etc/pacman.d/gnupg/gpg.conf in case of gpg errors
 ----
-keyserver pool.sks-keyservers.net
+keyserver hkps://keyserver.ubuntu.com
 ----
 
 .install from aur as regular user
 ----
-git clone https://aur.archlinux.org/pcsxr.git'
+git clone https://aur.archlinux.org/pcsxr.git
 cd pcsxr && makepkg
-sudo pacman -U ./pcsxr*.tar.xz
+sudo pacman -U ./pcsxr*.pkg.tar.zst
 ----
 
 .downgrade a package

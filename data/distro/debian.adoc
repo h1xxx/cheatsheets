@@ -10,13 +10,13 @@ apt-file search filename
 apt-file search /path/to/filename
 ----
 
-.find a installed package containing a file
+.find an installed package containing a file
 ----
 dpkg -S filename
 dpkg -S /path/to/filename
 ----
 
-.check package version and it it's installed
+.check package version and if it's installed
 ----
 apt policy <package>
 ----
@@ -40,26 +40,27 @@ apt list --manual-installed=true
 apt-mark showmanual
 ----
 
-.upgrage backports
+.upgrade packages from backports
 ----
-apt-get -t buster-backports upgrade
+apt-get -t trixie-backports upgrade
 ----
 
 .search for newest kernel from backports
 ----
-apt-cache search linux-image
+apt-cache policy linux-image-amd64
 ----
 
 .install a package from backports
 ----
-apt-get -t buster-backports install wireguard
+apt-get -t trixie-backports install wireguard
 ----
 
 .install a package from a file
 ----
-apt-get install -f pkg.deb
+apt-get install ./pkg.deb
 ---
 dpkg -i pkg.deb
+apt-get install -f	# install missing dependencies
 ----
 
 .remove not needed packages
@@ -70,6 +71,7 @@ apt-get autoremove
 .list of repositories
 ----
 /etc/apt/sources.list
+/etc/apt/sources.list.d/
 ----
 
 .get the list of files belonging to the installed package
@@ -129,7 +131,7 @@ apt --fix-broken install
 aptitude reinstall '~i'
 ----
 
-.find fastest pacakge server mirror
+.find fastest package server mirror
 ----
 netselect-apt -c poland -t 15 -a amd64 -n testing
 ----
@@ -139,14 +141,14 @@ netselect-apt -c poland -t 15 -a amd64 -n testing
 apt -o 'APT::Update::Error-Mode=any' update
 ----
 
-.show info on a apt pkg file
+.show info on an apt pkg file
 ----
 dpkg-deb --info pkg.deb
 ---
 lesspipe pkg.deb
 ----
 
-.list files in apt pkg file
+.list files in an apt pkg file
 ----
 dpkg-deb --contents pkg.deb
 ---
@@ -160,7 +162,8 @@ rmadison coreutils --architecture amd64
 
 .backport a package from testing
 ----
-echo 'deb-src http://deb.debian.org/debian testing main contrib' > /etc/apt/sources.list
+echo 'deb-src http://deb.debian.org/debian testing main contrib' \
+	> /etc/apt/sources.list.d/testing-src.list
 apt update
 rmadison coreutils --architecture amd64
 apt source coreutils/testing
@@ -176,13 +179,19 @@ apt install ../coreutils_*_*.deb
 
 .user boot script location, executed at the end
 ----
-/etc/rc.local
+/etc/rc.local	# must be executable, not supported in debian 14 (forky)
 ----
 
 .upgrade to a new version
 ----
+# debian, change the release name in sources first
+sed -i 's/bookworm/trixie/g' /etc/apt/sources.list
 apt-get update
-apt-get upgrade
+apt-get upgrade --without-new-pkgs
+apt-get dist-upgrade
+---
+# ubuntu
+apt-get update
 apt-get dist-upgrade
 do-release-upgrade    # if this fails try using -d or -p parameters
 ----
@@ -192,16 +201,16 @@ do-release-upgrade    # if this fails try using -d or -p parameters
 apt-get update --allow-releaseinfo-change
 ----
 
-.blacklist nouveau (somtimes needed on laptops)
+.blacklist nouveau (sometimes needed on laptops)
 ----
-blacklist nouveau in /etc/modprobe.conf/blacklist.conf
-options nouveau modeset=0 in /etc/modprobe.conf/blacklist.conf
+echo 'blacklist nouveau' >> /etc/modprobe.d/blacklist.conf
+echo 'options nouveau modeset=0' >> /etc/modprobe.d/blacklist.conf
 update-initramfs -u
 ----
 
 .broadcom wifi driver issues
 ----
-sudo apt-get install --reinstall bcmwl-kernel-source
+sudo apt-get install --reinstall bcmwl-kernel-source	# ubuntu only
 ---
 sudo apt update && sudo apt upgrade
 sudo update-pciids
@@ -218,8 +227,11 @@ sudo apt-get install broadcom-sta-common
 
 .create a tmpfs mount
 ----
-echo 'd /tmp 0777 root root - -' > /etc/tmpfiles.d/tmp.conf
-systemd-tmpfiles --create
+echo 'tmpfs /tmp tmpfs rw,nosuid,nodev,mode=1777 0 0' >> /etc/fstab
+systemctl daemon-reload
+mount /tmp
+---
+systemctl enable --now tmp.mount	# default since debian 13
 ----
 
 .install from snapstore
@@ -241,6 +253,7 @@ debconf-show locales tzdata keyboard-configuration
 ----
 update-alternatives --install /usr/bin/python python /usr/bin/python3 1
 update-alternatives --install /usr/bin/python python /usr/bin/python2 2
+# python2 is not available since debian 12
 ----
 
 .switch alternatives

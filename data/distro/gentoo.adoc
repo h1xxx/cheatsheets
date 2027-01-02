@@ -7,34 +7,19 @@
 portageq envvar FEATURES | xargs -n 1
 ----
 
-.change time
+.change time zone
 ----
-echo "Europe/Brussels" > /etc/timezone
-emerge --config sys-libs/timezone-data
-----
-
-.show active features
-----
-portageq envvar FEATURES | xargs -n 1
+ln -sf ../usr/share/zoneinfo/Europe/Brussels /etc/localtime
 ----
 
-.install program to select default shell
+.select default system shell (/bin/sh)
 ----
-emerge --ask app-eselect/eselect-sh
-----
-
-.list available shells
-----
-eselect sh list
-----
-
-.select default shell
-----
-eselect sh set dash
+echo 'app-alternatives/sh -bash dash' >> /etc/portage/package.use/sh
+emerge --ask --oneshot app-alternatives/sh
 ----
 
 
-== udpate
+== update
 
 .update portage
 ----
@@ -53,7 +38,9 @@ emerge --sync
 
 .update all packages on the system
 ----
-emerge -auDNv world emerge --ask --update --deep --newuse --verbose world
+emerge -auDNv @world
+---
+emerge --ask --update --deep --newuse --verbose @world
 ----
 
 .update all packages on the system with build time dependencies
@@ -68,12 +55,14 @@ emerge -a --depclean
 
 .rebuild broken packages that were dynamically linked to the removed ones
 ----
+emerge -a @preserved-rebuild
+---
 revdep-rebuild
 ----
 
 .rebuild the whole system
 ----
-emerge -ev world --keep-going
+emerge -ev @world --keep-going
 ----
 
 .update kernel sources
@@ -107,7 +96,7 @@ emerge -a package/name
 emerge -pv www-client/firefox
 ----
 
-.remove a package that’s not needed by other packages
+.remove a package that's not needed by other packages
 ----
 emerge -cav www-client/firefox
 ----
@@ -119,24 +108,23 @@ emerge -av --depclean
 
 .install a package to a separate directory with fixed version
 ----
-ROOT=/home/gcc6/ emerge -avt =sys-devel/gcc-6.5.0
+ROOT=/home/gcc10/ emerge -avt =sys-devel/gcc-10.5.0
 ----
 
 .install a package to a specific slot (if the package can be slotted)
 ----
-emerge sys-devel/gcc:0
+emerge sys-devel/gcc:14
 ----
 
 .install a package to another dir without registering it in a world file
 ----
-export ROOT='./bin/'
+export ROOT="$PWD/bin/"
 emerge -avt --oneshot sys-apps/busybox
 ----
 
-.install a package and all dependencies to another dir without registering it
+.install a package and all dependencies to another dir, not adding it to world
 ----
-in a world file
-export ROOT='./bin/'
+export ROOT="$PWD/bin/"
 emerge -avt --oneshot --ignore-world --empty-tree sys-apps/busybox
 ----
 
@@ -160,12 +148,19 @@ equery uses app-editors/vim
 
 .find versions of the package available
 ----
-equery y gnat-gpl
+equery y sys-devel/gcc
 ----
 
 .show a list of packages installed on the system
 ----
 equery list "*"
+---
+qlist -I	# names only, from app-portage/portage-utils
+qlist -Iv	# with versions
+---
+portageq match / '*/*'
+---
+ls -d /var/db/pkg/*/* | cut -d/ -f5-
 ----
 
 .show a list of packages directly installed on the system
@@ -183,9 +178,9 @@ qlist -Uv
 equery files package_name
 ----
 
-.find an installed package that contains a file (b as in belnogs)
+.find an installed package that contains a file (b as in belongs)
 ----
-eqery b `which file_name`
+equery b $(which file_name)
 ----
 
 .find an uninstalled package that contains a file
@@ -198,7 +193,7 @@ e-file file_name
 eix package_name
 ----
 
-.get inforamtion on use flag
+.get information on use flag
 ----
 euse -i flag_name
 ----
@@ -249,7 +244,7 @@ quickpkg "*/*"
 
 .install another version of gcc
 ----
-emerge -avt =sys-devel/gcc-6.5.0
+emerge -avt =sys-devel/gcc-13.5.0
 ----
 
 .list installed versions of gcc
@@ -266,7 +261,7 @@ gcc-config 1
 ----
 CFLAGS="-O2 -ggdb -pipe"
 FEATURES="${FEATURES} nostrip"
-# then tag the media-video/mpv package to use this in /etc/portage/package.env:
+# then tag the media-video/mplayer package to use this in /etc/portage/package.env:
 media-video/mplayer debug-cflags
 ----
 
@@ -281,7 +276,7 @@ eclean --deep distfiles
 .install and start pulseaudio, flags:
 ----
 media-plugins/alsa-plugins      -usb_stream -jack pulseaudio
-media-sound/pulseaudio          alsa-plugin -ssl -tcpd -webrtc-aec -asyncns dbus elogind
+media-sound/pulseaudio-daemon   alsa-plugin -ssl -tcpd -webrtc-aec -asyncns dbus elogind
 # start with
 /etc/init.d/elogind start
 pulseaudio --exit-idle-time=-1	# or --disallow-exit, as user
@@ -290,28 +285,32 @@ pulseaudio --exit-idle-time=-1	# or --disallow-exit, as user
 .modify source code
 ----
 # download the source code of the package (clean deletes old versions)
-ebuild /usr/portage/net-irc/bip/bip-0.8.9.ebuild clean unpack
+cd /var/db/repos/gentoo/net-irc/irssi
+ebuild irssi-1.4.5-r2.ebuild clean unpack
 # prepare a patch
-cd /var/tmp/portage/net-irc/bip-0.8.9/work/bip-0.8.9
+cd /var/tmp/portage/net-irc/irssi-1.4.5-r2/work/irssi-1.4.5
 git init
 git add -A
 git commit -m 'init commit'
-echo make changes to the code >> src/main.c
-git diff > /etc/portage/pathces/net-irc/bip[-0.8.9]/bip.patch
-# recalculate hash of modified ebuild
-ebuild bip-0.8.9.ebuild digest
+# make changes to the code, then save them as a patch
+# use irssi-1.4.5 as a dir name to patch only this version
+mkdir -p /etc/portage/patches/net-irc/irssi
+git diff > /etc/portage/patches/net-irc/irssi/my.patch
 # get the source code with applied patches
-ebuild /usr/portage/net-irc/bip/bip-0.8.9.ebuild clean prepare
-# compile and install program with a patch if ebuild uses patches
-emerge bip
+cd /var/db/repos/gentoo/net-irc/irssi
+ebuild irssi-1.4.5-r2.ebuild clean prepare
+# compile and install program with a patch
+emerge irssi
 ----
 
-.# recover gcc
+.recover gcc
 ----
-wget http://distfiles.gentoo.org/releases/amd64/autobuilds/current-stage3-amd64-hardened/stage3-amd64-hardened-*.tar.bz2
-tar xvpf stage3-*.tar.bz2
+# download stage3-amd64-hardened-openrc-<date>.tar.xz from
+# https://distfiles.gentoo.org/releases/amd64/autobuilds/current-stage3-amd64-hardened-openrc/
+mkdir ~/gentoo
+tar xpf stage3-*.tar.xz -C ~/gentoo --xattrs-include='*.*' --numeric-owner
 chroot ~/gentoo /bin/bash
-quickpkg sys-devel/gcc  || emerge --sync && emerge -ev world --buildpkg
+quickpkg sys-devel/gcc || { emerge --sync && emerge -ev @world --buildpkg; }
 exit
 ----
 
