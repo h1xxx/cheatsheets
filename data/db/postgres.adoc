@@ -7,12 +7,12 @@
 su postgres -c 'psql -U postgres'
 ----
 
-.start a newly created database
+.start a newly created database cluster (as postgres user)
 ----
 pg_ctl -D /var/lib/postgres/data -l logfile start
 ----
 
-.login as root user
+.login as superuser
 ----
 psql -U postgres
 ----
@@ -72,10 +72,14 @@ postgres=# \dx
 db1=# SELECT SESSION_USER, CURRENT_USER;
 ----
 
-.create a database and grant privilges
+.create a database and grant privileges
 ----
 postgres=# CREATE DATABASE db1;
 postgres=# GRANT ALL PRIVILEGES ON DATABASE db1 TO role_name;
+-- since version 15 it is also needed to create tables in public schema
+db1=# GRANT CREATE ON SCHEMA public TO role_name;
+---
+postgres=# CREATE DATABASE db1 OWNER role_name;
 ----
 
 .enable an extension in db1
@@ -85,8 +89,8 @@ db1=# CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
 
 .add and remove user from a group
 ----
-postgres=# GRANT user1 to dba;
-postgres=# ALTER GROUP user1 DROP USER dba;
+postgres=# GRANT dba TO user1;
+postgres=# REVOKE dba FROM user1;
 ----
 
 .allow creating functions in untrusted language
@@ -98,12 +102,19 @@ db1=# UPDATE pg_language SET lanpltrusted = true WHERE lanname LIKE 'c';
 ----
 postgres=# SELECT count(*) AS exact_count FROM myschema.table1;
 ---
+-- fast, but only an estimate
 postgres=# EXPLAIN SELECT * FROM table1;
 ----
 
 .clean pg_wal dir
 ----
-su postgres -c "pg_archivecleanup -d /var/lib/postgresql/16/main/pg_wal/ $(basename $(find /var/lib/postgresql/16/main/pg_wal/ -type f -exec ls -t1 {} + | head -1))"
+-- never delete files from pg_wal manually, they are needed for crash recovery
+-- find what keeps old files: unused replication slots or failed archiving
+SELECT slot_name, active, restart_lsn FROM pg_replication_slots;
+SELECT last_failed_wal, last_failed_time FROM pg_stat_archiver;
+SELECT pg_drop_replication_slot('unused_slot');
+-- remove files that are not needed anymore
+CHECKPOINT;
 ----
 
 .get a table size
@@ -121,7 +132,7 @@ select pg_size_pretty(pg_total_relation_size('table1'));
 SELECT pg_size_pretty(pg_indexes_size('table1'));
 ----
 
-.get size of all indexes
+.get size of each index
 ----
 SELECT
   indexname,
@@ -166,7 +177,7 @@ SELECT pg_cancel_backend(666);
 \dt
 ----
 
-.list indexes and relations
+.list indexes
 ----
 \di
 ----
@@ -248,7 +259,7 @@ DROP VIEW tmp_query;
 export PSQL_PAGER="pspg -X -b"
 ----
 
-.print timestampz in utc timezone
+.print timestamptz in utc timezone
 ----
 SELECT timezone('utc', now());
 ----
@@ -298,7 +309,7 @@ ALTER TABLE table_name RENAME TO new_table_name;
 ALTER TABLE table1 DROP CONSTRAINT constraint_name;
 ----
 
-.create a temp table without wal
+.create a table without wal (data is lost after a crash)
 ----
 CREATE UNLOGGED TABLE tmp_table1 AS SELECT [...]
 ----
@@ -347,7 +358,8 @@ LIMIT 20;
 
 .upsert (col2 must have UNIQUE constraint)
 ----
-INSERT INTO info (col1, col2) VALUES ('col1_val', 'col2_val') ON CONFLICT (col2) DO UPDATE SET col2 = 'col3_val';
+INSERT INTO info (col1, col2) VALUES ('col1_val', 'col2_val')
+  ON CONFLICT (col2) DO UPDATE SET col1 = EXCLUDED.col1;
 ----
 
 .create an index on 2 columns
@@ -355,13 +367,13 @@ INSERT INTO info (col1, col2) VALUES ('col1_val', 'col2_val') ON CONFLICT (col2)
 CREATE INDEX idx_col1_col2 ON tbl1 (col1, col2);
 ----
 
-.create index to optimze queries for regex with a prefix
+.create index to optimize queries for regex with a prefix
 ----
 CREATE INDEX idx_info_key_value_text_pattern ON info (key, value text_pattern_ops);
-SELECT * FROM info WHERE key = 'key1' AND value ~ 'prefix_2025_02_*';
+SELECT * FROM info WHERE key = 'key1' AND value ~ '^prefix_2025_02_';
 ----
 
-.delete a databse
+.delete a database
 ----
 DROP DATABASE db1;
 ----
@@ -379,7 +391,7 @@ DELETE FROM table_name WHERE condition;
 .aggregate table and filter on calculated column (HAVING instead of WHERE)
 ----
 SELECT
-  productCategory
+  productCategory,
   AVG(UnitPrice) as AvgUnitPrice
 FROM transactions
 WHERE productCategory in ('Kitchen', 'Toys')
@@ -400,7 +412,7 @@ SELECT 111, 222, country_key.id, asn_key.id, 1
 FROM asn_key, country_key;
 ----
 
-.create a table with select statement and cast a type for a column
+.create a materialized view with select statement and cast a type for a column
 ----
 CREATE MATERIALIZED VIEW view1 AS
 SELECT   col1,
@@ -419,8 +431,9 @@ WHERE definition LIKE '%table1%';
 .create a function to generate random integers and use it to populate a table
 ----
 CREATE TABLE tbl1(a INT, b INT, c INT);
-CREATE OR REPLACE FUNCTION random_in_range(INTEGER, INTEGER) RETURNS INTEGER AS
+CREATE OR REPLACE FUNCTION random_in_range(INTEGER, INTEGER) RETURNS INTEGER AS $$
 SELECT floor(($1 + ($2 - $1 + 1) * random()))::INTEGER;
+$$ LANGUAGE SQL;
 INSERT INTO tbl1(a, b, c)
 SELECT random_in_range(1, 100),
        random_in_range(1, 100),
@@ -455,14 +468,14 @@ GROUP BY col1; --slowest
 
 .check if value exists in a table
 ----
-SELECT EXISTS(SELECT 1 FROM contact WHERE id=12)
+SELECT EXISTS(SELECT 1 FROM contact WHERE id=12);
 ----
 
 .check if table exists
 ----
 SELECT EXISTS (
     SELECT 1
-    FROM information_schema.table
+    FROM information_schema.tables
     WHERE table_schema = 'public' AND table_name = 'tbl1'
 );
 ----
@@ -510,12 +523,12 @@ SELECT ((ip::inet - '0.0.0.0'::inet) - 2147483648)::INTEGER as ip_int;
 
 .convert ip address to a bigint
 ----
-select cast(source_ip as bigint) FROM ...
+SELECT source_ip - '0.0.0.0'::inet AS ip_bigint FROM ...
 ----
 
 .select only rows with values from one column existing in another table
 ----
-SELECT * FROM users WHERE user IN (SELECT DISTINCT user from table2);
+SELECT * FROM users WHERE user_id IN (SELECT user_id FROM table2);
 ----
 
 .select random rows (slow)
@@ -530,14 +543,14 @@ SELECT * FROM USERS ORDER BY CTID DESC;
 SELECT * FROM USERS WHERE CTID = (SELECT MAX(CTID) FROM USERS);
 ----
 
-.select distinct only on one column
+.select distinct only on one column (here: last log for each hash_id)
 ----
 SELECT DISTINCT ON (a.hash_id) a.hash_id, a.date_time as last_seen,
                     b.name, b.file_count, b.size
 FROM dht_logs_2024_12 a
 LEFT JOIN torrents b ON a.hash_id = b.hash_id
 WHERE a.ip = 195215083
-ORDER BY a.hash_id, last_seen
+ORDER BY a.hash_id, last_seen DESC
 LIMIT 100;
 ----
 
@@ -615,12 +628,12 @@ SELECT date_trunc('month', date_time) FROM logs;
 SELECT date_trunc('year', date_time) FROM logs;
 ----
 
-.get yeat and month from date_time
+.get year and month from date_time
 ----
-SELECT to_char(pub_date_time, 'YYYY-MM') AS publish_year_month;
+SELECT to_char(pub_date_time, 'YYYY-MM') AS publish_year_month FROM tbl1;
 ----
 
-.create a parametrized query in psql
+.create a parametrized query
 ----
 PREPARE query1 (int) AS
 SELECT id FROM a WHERE col1 > $1;
@@ -745,8 +758,12 @@ ORDER BY ip, hash_id;
 CREATE TABLE new_tbl1 AS TABLE tbl1;
 ----
 
-.group by with ANY keyword equivalent
+.group by with any value from a group
 ----
+SELECT ip, any_value(asn_id), any_value(country_id)	-- since version 16
+FROM ip_geo_2025_02
+GROUP BY ip;
+---
 SELECT DISTINCT ON (ip) ip, asn_id, country_id
 FROM (
     SELECT * FROM ip_geo_2025_02 UNION ALL
@@ -756,7 +773,10 @@ FROM (
 
 .filter by timestamptz for specific timezone
 ----
-SELECT * FROM peer_logs_2025_03  WHERE date_time > timezone('utc', '2025-03-22');
+SELECT * FROM peer_logs_2025_03 WHERE date_time > '2025-03-22 00:00:00+00';
+---
+SELECT * FROM peer_logs_2025_03
+WHERE date_time > '2025-03-22 00:00:00 Europe/Berlin';
 ----
 
 .drop all tables and views that start with a prefix
@@ -799,7 +819,7 @@ END $$;
 ----
 SELECT *
 FROM your_main_table
-WHERE NOT (your_column ~* '2000|2025|avi|mp4|108p|x264|season');
+WHERE NOT (your_column ~* '2000|2025|avi|mp4|1080p|x264|season');
 ----
 
 .use very long regex in a where query
@@ -807,7 +827,7 @@ WHERE NOT (your_column ~* '2000|2025|avi|mp4|108p|x264|season');
 SELECT *
 FROM your_main_table
 WHERE NOT (your_column ~* (
-    '2000|2025|avi|mp4|108p|x264|season' ||
+    '2000|2025|avi|mp4|x264|season' ||
     '|720p|1080p|mkv|divx|xvid|bluray' ||
     '|yify|eztv|kickass|torrent'
 ));
@@ -818,7 +838,8 @@ WHERE NOT (your_column ~* (
 
 .search text and order by result rank
 ----
-SELECT name, ts_rank(name_tsvector, websearch_to_tsquery('some query')) AS rank
+SELECT name,
+  ts_rank(name_tsvector, websearch_to_tsquery('simple', 'some query')) AS rank
 FROM torrents
 WHERE name_tsvector @@ websearch_to_tsquery('simple', 'some query')
 ORDER BY rank DESC;
@@ -859,7 +880,7 @@ ALTER DEFAULT PRIVILEGES IN SCHEMA schema_name GRANT SELECT ON TABLES TO user1;
 SELECT 'GRANT ' ||
   string_agg(privilege_type, ', ') ||
   ' ON TABLE target_table TO ' ||
-  quote_ident(grantee) ||
+  CASE WHEN grantee = 'PUBLIC' THEN grantee ELSE quote_ident(grantee) END ||
   CASE WHEN is_grantable = 'YES' THEN ' WITH GRANT OPTION;' ELSE ';' END AS grant_statement
 FROM information_schema.table_privileges
 WHERE table_name = 'source_table'
@@ -882,17 +903,17 @@ SELECT sourcefile, name, sourceline, error FROM pg_file_settings WHERE error IS 
 
 == strings
 
-.replace a string in column values
+.remove a string from column values
 ----
 SELECT replace(column_name, 'string_to_remove', '') FROM tbl1;
 ----
 
-.replace prefix in a string in column values
+.remove prefix from a string in column values
 ----
 SELECT regexp_replace(column_name, '^prefix_to_remove', '') FROM tbl1;
 ----
 
-.replace all digits in a string
+.remove all digits from a string
 ----
 SELECT regexp_replace('ABC12345xyz','[[:digit:]]','','g');
 ----
@@ -907,7 +928,7 @@ SELECT substring(column_name FROM prefix_length + 1) FROM tbl1;
 select host(ip_address) from tbl1;
 ----
 
-.replace all values in a column for specific string
+.replace a string in all values in a column
 ----
 UPDATE table_name
 SET column_name = REPLACE(column_name, 'old_value', 'new_value')
@@ -937,13 +958,13 @@ FROM tbl1, string_to_table(col1, ' ') col1_split;
 
 .execute a query in bash script
 ----
-psql -U user1 -d db1 -h host1.lan --quiet --csv --tuples-only --no-align <<EOF
+psql -U user1 -d db1 -h host1.lan --quiet --csv --tuples-only <<EOF
 \timing off
 SELECT *
 FROM tbl1 a;
 EOF
 ---
-psql -U user1 -d db1 -h host1.lan --quiet --csv --tuples-only --no-align -c "
+psql -U user1 -d db1 -h host1.lan --quiet --csv --tuples-only -c "
 SELECT *
 FROM tbl1 a;
 "
@@ -971,7 +992,7 @@ SELECT pg_prewarm('my_matview', 'prefetch');
 SELECT pg_prewarm('my_matview', 'read');
 ----
 
-.show current number connections
+.show current number of connections
 ----
 SELECT sum(numbackends) FROM pg_stat_database;
 ----
@@ -1016,7 +1037,7 @@ smallint   	2 bytes 	small-range integer	-32768 to +32767
 integer    	4 bytes 	integer		 	-2147483648 to +2147483647
 bigint     	8 bytes 	large-range integer	-9223372036854775808 to +9223372036854775807
 real       	4 bytes 	variable-precision	6 decimal digits precision
-double     	8 bytes 	variable-precision	15 decimal digits precision
+double precision 8 bytes 	variable-precision	15 decimal digits precision
 smallserial	2 bytes 	autoincrementing   	1 to 32767
 serial     	4 bytes 	autoincrementing   	1 to 2147483647
 bigserial  	8 bytes 	autoincrementing   	1 to 9223372036854775807

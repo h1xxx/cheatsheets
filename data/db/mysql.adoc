@@ -14,7 +14,7 @@ SHOW TABLES;
 
 .show table structure with its fields
 ----
-DESCRIBE db1;
+DESCRIBE logins;
 ----
 
 
@@ -89,7 +89,7 @@ USE db1;
 SELECT * FROM logins ORDER BY password DESC, id DESC LIMIT 10;
 ----
 
-.select rows with columns containing string prefix
+.select rows with columns starting with a string
 ----
 SELECT * FROM logins WHERE username LIKE 'admin%';
 ----
@@ -104,6 +104,16 @@ SELECT * FROM logins WHERE username LIKE '___';
 SELECT * FROM logins WHERE username NOT LIKE '___';
 ----
 
+.select rows matching a case sensitive pattern
+----
+SELECT * FROM logins WHERE username LIKE BINARY '%xxx%';
+----
+
+.select rows and sleep for 1 second (useful for blind sql injection)
+----
+SELECT * FROM logins WHERE id = 1 AND SLEEP(1);
+----
+
 .select data from another query
 ----
 SELECT count(*) FROM (SELECT last_name FROM employees UNION SELECT dept_no FROM departments) as tmp_table;
@@ -116,7 +126,7 @@ SELECT count(*) FROM (SELECT last_name FROM employees UNION SELECT dept_no FROM 
 ----
 systemctl start mariadb                 start the server
 mysql -p -u root                        log in to server
-create db1;                             create a database
+create database db1;                    create a database
 show databases;                         show databases
 select database();                      show current database
 use db1;                                select a database
@@ -125,8 +135,7 @@ drop database db1;                      delete a database
 source file_commands.sql;               execute commands from a file
 select * from tbl limit 10;             show first ten rows from a table
 select * from tbl order by fld1 limit 10;       show top ten rows if sorted
-select * from tbl limit 10;             show first ten rows from a table
-SELECT Count(*) FROM tblName            count number of rows in a table
+SELECT Count(*) FROM tblName;           count number of rows in a table
 ----
 
 .dump data into csv file
@@ -152,5 +161,5 @@ mysql -p -u root db1 < file.sql
 
 .add months to a date
 ----
-select dateadd(month, 2, '2007/01/31') as new_date;
+select date_add('2007-01-31', interval 2 month) as new_date;
 ----

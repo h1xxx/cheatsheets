@@ -9,7 +9,7 @@
 pragma table_info(mytbl);	show fields in the table
 pragma integrity_check;		check if the database is healthy
 vacuum;				defragment a database
-vacuum into db2.sqlite;		backup defragmented databse in another file
+vacuum into 'db2.sqlite';	backup defragmented database in another file
 ----
 
 .config commands' list
@@ -18,7 +18,7 @@ vacuum into db2.sqlite;		backup defragmented databse in another file
 .header on		turn on headers
 .output file.txt	send output to a file
 .output stdout		send output to stdout
-.width 5 15 5 20	change widtch of consecutive columns
+.width 5 15 5 20	change width of consecutive columns
 .mode column		table format
 .mode line		each value in a separate line
 .mode list		default
@@ -26,7 +26,7 @@ vacuum into db2.sqlite;		backup defragmented databse in another file
 .mode html		html format
 .mode csv		csv format
 .mode tabs		tsv format
-.mode tcl		non ascii values are escaped, columns are qouted
+.mode tcl		non ascii values are escaped, columns are quoted
 ----
 
 .read a database from a file
@@ -61,11 +61,15 @@ sqlite3 file.db < file.sql
 
 .run a query from command line
 ----
-echo ".mode line\n select * from table1;" | sqlite3 db.sqlite
+sqlite3 -line db.sqlite "select * from table1;"
+---
+printf '.mode line\nselect * from table1;\n' | sqlite3 db.sqlite
 ----
 
-.repair a broken databse
+.repair a broken database
 ----
+sqlite3 db.sqlite .recover | sqlite3 db_repaired.sqlite
+---
 echo '.dump' | sqlite3 db.sqlite | sqlite3 db_repaired.sqlite
 ----
 
@@ -74,34 +78,34 @@ echo '.dump' | sqlite3 db.sqlite | sqlite3 db_repaired.sqlite
 sqlite3 -cmd ".timeout 5000" "file:/path/mydb.sqlite3?mode=ro&immutable=1"
 ----
 
-.view the blob (binary) column as ascii
+.view the blob (binary) column as hex
 ----
-sqlite> select hex(bob_col) from table1;
+sqlite> select hex(blob_col) from table1;
 ----
 
 
 == sqlite3 common queries
 
-.select records matching a case sensitive pattern ("binary")
+.select records matching a case sensitive pattern
 ----
-SELECT * FROM tbl1 WHERE column1 like binary "%xxx%"
+SELECT * FROM tbl1 WHERE column1 GLOB '*xxx*';
 ----
 
-.select records and sleep for 1 second (useful for blind sql injection)
+.select records with a delay (no sleep() in sqlite, generate a large blob)
 ----
-SELECT * FROM tbl1 and sleep(1)
+SELECT * FROM tbl1 WHERE id = 1 AND length(hex(randomblob(200000000))) > 0;
 ----
 
 .aggregate data
 ----
 SELECT department_name, ROUND(AVG(salary), 0) as avg_salary,
-	avg_salary / ( select sum(salary) from employees) as crazy_perc
+	AVG(salary) / (SELECT SUM(salary) FROM employees) as crazy_perc
 FROM employees
 GROUP by department_name
-ORDER by avg_salary DESC
+ORDER by avg_salary DESC;
 ----
 
-.select time column expressend in seconds
+.select time column expressed in seconds
 ----
 SELECT DATE(ROUND(modified_on), 'unixepoch') AS isodate from torrents limit 10;
 ---
@@ -110,7 +114,7 @@ SELECT DATETIME(ROUND(modified_on), 'unixepoch') AS isodate from torrents;
 
 .select top IDs
 ----
-select * from table 1 ORDER BY id DESC limit 10;
+select * from table1 ORDER BY id DESC limit 10;
 ----
 
 .select count of most frequent values in a column
@@ -118,9 +122,12 @@ select * from table 1 ORDER BY id DESC limit 10;
 SELECT col1, count(col1) AS count FROM t1 GROUP BY col1 ORDER BY count DESC;
 ----
 
-.make sure that null values are unique by creating an index
+.create a unique index, null values are treated as unique by default
 ----
 CREATE UNIQUE INDEX ix ON table1 (col1, col2);
+---
+-- allow only one null in col2 for each value in col1
+CREATE UNIQUE INDEX ix ON table1 (col1, ifnull(col2, ''));
 ----
 
 .get last record
@@ -135,7 +142,7 @@ SELECT * FROM table1 WHERE imdb GLOB 'tt*[1-9][1-9][1-9][1-9][1-9][1-9]??';
 
 .write a binary blob to a file
 ----
-select writefile('blob.bin', blob_column) from table where key= '12345';
+select writefile('blob.bin', blob_column) from table1 where key = '12345';
 ---
 sqlite3 file.db "select hex(bmp) from reg where id=1" | xxd -r -p > 2.png
 ----
@@ -165,7 +172,7 @@ sqlite> select * from person, weight where person.ID = weight.ID;
 ----
 sqlite> attach 'database.sqlite3.1' as db1;
 sqlite> attach 'database.sqlite3.2' as db2;
-sqlite> SELECT * from db1.table a inner join db2.table b where a.name = b.name;
+sqlite> SELECT * from db1.table1 a inner join db2.table1 b on a.name = b.name;
 ----
 
 .merge tables from two databases (IDs might get duplicated)
@@ -177,10 +184,10 @@ sqlite> COMMIT;
 sqlite> detach toMerge;
 ----
 
-.merge two databases with unique records
+.merge two databases, skip records with duplicated keys (ignore the errors)
 ----
-sqlite3 db1.sqlite3 .dump | sqlite db3.sqlite3
-sqlite3 db2.sqlite3 .dump | sqlite db3.sqlite3
+sqlite3 db1.sqlite3 .dump | sqlite3 db3.sqlite3
+sqlite3 db2.sqlite3 .dump | sqlite3 db3.sqlite3
 ----
 
 .read csv file
@@ -251,7 +258,7 @@ inpsql3.close()
 
 .example mongo cli session
 ----
-mongo --port 27117 ||  mongosh 10.129.81.210
+mongosh --port 27117 --host 10.129.81.210	# old versions: mongo
 show dbs
 db.version()
 use users
@@ -265,8 +272,8 @@ mkpasswd -m sha-512 Password1234
 ...
 use ace
 db.admin.find().pretty()
-db.admin.update({"_id": ObjectId("61ce278f46e0fb0012d47ee4")},{$set:{"x_shadow":"GENERATED SHA_512 HASH"}})
-db.admin.update({"_id": ObjectId("61ce278f46e0fb0012d47ee4")},{$set:{"x_shadow":"$6$ddLG.x4jlRs5ws12$cAYHPcvVnlJ3O0TQPCf0IbUNH2Spd6idNWNCkfM/sSuek23tqIpAEgFdnfn6EbIsPqqXDwhPDqSX1e5N8NmLO."}})
+db.admin.updateOne({"_id": ObjectId("61ce278f46e0fb0012d47ee4")},{$set:{"x_shadow":"GENERATED SHA_512 HASH"}})
+db.admin.updateOne({"_id": ObjectId("61ce278f46e0fb0012d47ee4")},{$set:{"x_shadow":"$6$ddLG.x4jlRs5ws12$cAYHPcvVnlJ3O0TQPCf0IbUNH2Spd6idNWNCkfM/sSuek23tqIpAEgFdnfn6EbIsPqqXDwhPDqSX1e5N8NmLO."}})
 ----
 
 
