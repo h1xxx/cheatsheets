@@ -49,14 +49,14 @@ iwconfig wlp3s0
 
 .set wifi power
 ----
-iw dev wlan0 set txpower fixed 30mBm
+iw dev wlan0 set txpower fixed 3000	# 30dBm = 3000 mBm
 ---
 iwconfig wlan0 txpower 30
 ----
 
-.disconnet from the network
+.disconnect from the network
 ----
-iw wlp2s0 disconnect
+iw dev wlp2s0 disconnect
 ----
 
 .list devices connected to wifi station
@@ -68,9 +68,9 @@ iw dev wlan0 station dump
 ----
 iwlist wlan0 scan | egrep 'Cell |Encryption|Quality|Last beacon|ESSID'
 ---
-iw wlan0 scan
+iw dev wlan0 scan
 ---
-iw wlan0 scan | grep -e ^BSS -e 'SSID: ' | paste - -
+iw dev wlan0 scan | grep -e ^BSS -e 'SSID: ' | paste - -
 ----
 
 
@@ -216,13 +216,13 @@ hashcat -m 2500 --deprecated-check-disable out.hccapx word.lst
 .convert cap file to PMKID file format (from hcxtools git history)
 ----
 hcxpcaptool in.cap -z out.hash
-hashcat -m 16800 --deprecated-check-disable out.hccapx word.lst
+hashcat -m 16800 --deprecated-check-disable out.hash word.lst
 ----
 
 
 == misc
 
-.iw list output fields interpretation
+.iw scan output fields interpretation
 ----
 capability: ESS				AP mode
 capability: IBSS			ad-hoc mode
