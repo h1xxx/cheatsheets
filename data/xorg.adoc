@@ -7,9 +7,9 @@
 xset dpms force off
 ----
 
-.create xorg.conf configuration file
+.create xorg.conf configuration file (as root, without xorg running)
 ----
-X -configure
+Xorg -configure
 ----
 
 .autoselect best resolution
@@ -24,13 +24,20 @@ xrandr --query
 
 .set resolution
 ----
-xrandr --output LVDS1 --scale-from 1920x1080
+xrandr --output LVDS1 --mode 1920x1080
 ---
 xrandr -s 1280x800
 ----
 
+.scale a desktop of a given size to fit the current resolution
+----
+xrandr --output LVDS1 --scale-from 1920x1080
+----
+
 .set resolution and refresh rate
 ----
+xrandr --output LVDS1 --mode 1920x1080 --rate 144
+---
 xrandr -s 1920x1080 -r 144
 ----
 
@@ -39,9 +46,12 @@ xrandr -s 1920x1080 -r 144
 xrandr --listmonitors
 ----
 
-.list drivers loaded in xorg
+.list modules and drivers loaded in xorg
 ----
-cat /var/log/Xorg.0.log | grep Load
+grep Load /var/log/Xorg.0.log
+---
+# xorg running without root
+grep Load ~/.local/share/xorg/Xorg.0.log
 ----
 
 .generate a modeline 1280x1024_60.00 for xorg.conf.d, monitor section
@@ -63,17 +73,22 @@ xset r rate 180 60
 ----
 xmodmap -e "clear lock"
 xmodmap -e "keycode 0x42 = Escape"
+---
+setxkbmap -option caps:escape
 ----
 
-.remap 'Caps Lock' key to back to 'Caps Lock'
+.remap 'Caps Lock' key back to 'Caps Lock'
 ----
 xmodmap -e "keycode 0x42 = Caps_Lock"
 xmodmap -e "add lock = Caps_Lock"
+---
+# clears all xkb options
+setxkbmap -option ''
 ----
 
-.screen grap / capture
+.screen grab / capture
 ----
-flameshot
+flameshot gui
 ----
 
 
@@ -84,9 +99,9 @@ flameshot
 fc-list
 ----
 
-.print alias of the font
+.show which font is used for a given name
 ----
-fc-match liberation
+fc-match monospace
 ----
 
 .gui program to edit ttf and other fonts
@@ -97,9 +112,13 @@ fontforge
 
 == rxvt-unicode
 
-.reload config
+.reload config (applies to new terminals)
 ----
+# replace all resources
 xrdb ~/.Xresources
+---
+# keep resources that are not in the file
+xrdb -merge ~/.Xresources
 ----
 
 
