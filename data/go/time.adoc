@@ -19,7 +19,7 @@ start := time.Now()
 duration := time.Since(start)
 fmt.Println(duration)	 // formatted string e.g."2h3m0.5s", "4.503μs"
 fmt.Println(duration.Nanoseconds())	 // Nanoseconds as int64
-fmt.Println(duration.Milliseconds())	 // Miliseconds as int64
+fmt.Println(duration.Milliseconds())	 // Milliseconds as int64
 ----
 
 .check if 30 seconds elapsed since a time variable
@@ -75,9 +75,9 @@ fmt.Printf("%d-%.2d-%.2d_%.2d:%.2d:",
 .parse local time from string
 ----
 layout := "2006-01-02T15:04:05.999999999Z07:00"
-t, err := time.Parse(layout, 2021-06-18T22:27:22.000-05:00)
+t, err := time.Parse(layout, "2021-06-18T22:27:22.000-05:00")
 local, _ := time.LoadLocation("Local")
-localTime = t.In(local)
+localTime := t.In(local)
 ----
 
 .save time as string and read it back
@@ -100,7 +100,7 @@ newT = t.Add(time.Minute * 15)
 
 .add 7 days to a date
 ----
-myDate.AddDate(0, 0, 7 * weeksToAdd)
+newT = t.AddDate(0, 0, 7)
 ----
 
 .add 1 year 2 months 4 days to a date
@@ -113,9 +113,9 @@ newT = time.Now().AddDate(1, 2, 4)
 zone_name, offset := timeVar.Zone()
 ----
 
-.round time
+.set time to midnight
 ----
-rounded := time.Date(toRound.Year(), toRound.Month(), toRound.Day(), 0, 0, 0, 0, toRound.Location())
+midnight := time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, t.Location())
 ----
 
 .wait a bit
@@ -126,17 +126,17 @@ time.Sleep(2 * time.Second)
 .compare times (dates)
 ----
 isBefore := t1.Before(t2)
-iSAfter := t1.After(t2)
-iStheSame := t1.Equal(t2)
-iStheSame := t1 == t2
+isAfter := t1.After(t2)
+isTheSame := t1.Equal(t2)
+// t1 == t2 compares also time zones, use Equal() instead
 ----
 
-.get the beginning end end of month
+.get the beginning and end of month
 ----
-func BeginningOfMonth(date time.Time)  (time.Time) {
+func BeginningOfMonth(date time.Time) time.Time {
 	return date.AddDate(0, 0, -date.Day() + 1)
 }
-func EndOfMonth(date time.Time) (time.Time) {
+func EndOfMonth(date time.Time) time.Time {
 	return date.AddDate(0, 1, -date.Day())
 }
 ----
@@ -178,23 +178,23 @@ time.Sleep(randomWait)
 .convert time to string
 ----
 dt := time.Now()
-dt.Format("01-02-2006"))
-dt.Format("2006-01-02"))
-dt.Format("2006.01.02 15:04:05"))
-dt.Format("2006#01#02"))
-dt.Format("2006-01-02 15:04:05"))
-dt.Format("2006-01-02 15:04:05.000000"))
-dt.Format("2006-01-02 15:04:05.000000000"))
-dt.Format("2006-1-02"))
-dt.Format("2006-January-02"))
-dt.Format("2006-Jan-02"))
-dt.Format("06-Jan-02"))
-dt.Format("2006-01-02 15:04:05 Monday"))
-dt.Format("2006-01-02 Mon"))
-dt.Format("Mon 2006-01-2"))
-dt.Format("2006-01-02 3:4:5"))
-dt.Format("2006-01-02 3:4:5 PM"))
-dt.Format("2006-01-02 3:4:5 pm"))
+dt.Format("01-02-2006")
+dt.Format("2006-01-02")
+dt.Format("2006.01.02 15:04:05")
+dt.Format("2006#01#02")
+dt.Format("2006-01-02 15:04:05")
+dt.Format("2006-01-02 15:04:05.000000")
+dt.Format("2006-01-02 15:04:05.000000000")
+dt.Format("2006-1-02")
+dt.Format("2006-January-02")
+dt.Format("2006-Jan-02")
+dt.Format("06-Jan-02")
+dt.Format("2006-01-02 15:04:05 Monday")
+dt.Format("2006-01-02 Mon")
+dt.Format("Mon 2006-01-2")
+dt.Format("2006-01-02 3:4:5")
+dt.Format("2006-01-02 3:4:5 PM")
+dt.Format("2006-01-02 3:4:5 pm")
 ----
 
 .time format fields
@@ -236,7 +236,7 @@ RFC822		"02 Jan 06 15:04 MST"
 RFC822Z		"02 Jan 06 15:04 -0700" // RFC822 with numeric zone
 RFC850		"Monday, 02-Jan-06 15:04:05 MST"
 RFC1123		"Mon, 02 Jan 2006 15:04:05 MST"
-RFC1123Z	"Mon, 02 Jan 2006 15:04:05 -0700" // RFC1123 with numeric zon
+RFC1123Z	"Mon, 02 Jan 2006 15:04:05 -0700" // RFC1123 with numeric zone
 RFC3339		"2006-01-02T15:04:05Z07:00"
 RFC3339Nano	"2006-01-02T15:04:05.999999999Z07:00"
 Kitchen		"3:04PM"

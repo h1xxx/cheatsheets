@@ -2,16 +2,17 @@
 
 == sqlite
 
-.increase performance of the databas:
+.increase performance of the database
 ----
 set 'PRAGMA journal_mode=WAL;' in sqlite db
-set 'PRAGMA journal_mode=MEMORY;' in sqlite db
+  or 'PRAGMA journal_mode=MEMORY;' (db can get corrupted on a crash)
 use 'db.SetMaxOpenConns(1)' in go
-use this
+use one transaction for many inserts
 	tx, _ := db.Begin()
 	stmt, _ := tx.Prepare("insert into foo(stuff) values(?)")
 	defer stmt.Close()
 	for i := 0; i < 1000; i++ {
 		_, _ = stmt.Exec("just_a_string")
 	}
+	err := tx.Commit()
 ----

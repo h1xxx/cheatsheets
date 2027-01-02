@@ -32,13 +32,13 @@ dst := make([]int, len(src))
 copy(dst, src)
 ----
 
-.get min/max value from integers
+.get min/max value from a list of values
 ----
 min(2, -5, 8, 1.2)
 max(2, -5, 8, 1.2)
 ----
 
-.get min/max value from floats
+.get min/max value from a slice
 ----
 x := []float64{2, -5, 8, 1.2}
 slices.Min(x)
@@ -93,7 +93,8 @@ map1["key"] = struct{}{}
 
 .clear a map or a slice
 ----
-clear(map1)
+clear(map1)	// removes all keys
+clear(slice1)	// sets all elements to zero value, length stays the same
 ----
 
 .update a key only if it doesn't exist
@@ -118,23 +119,23 @@ person1 = Person{}
 
 .modify a struct in slices of structs
 ----
-(&slice[0]).key1 = "value1"
+slice[0].key1 = "value1"
 ----
 
 .sort and search in a slice of structs
 ----
 crowd := []Person{{"Zoey"}, {"Anna"}, {"Benni"}, {"Chris"}}
 sort.Slice(crowd, func(i, j int) bool {
-	return crowd[i].Name <= crowd[j].Name
+	return crowd[i].Name < crowd[j].Name
 })
 needle := "Benni"
 idx := sort.Search(len(crowd), func(i int) bool {
-	return string(crowd[i].Name) >= needle
+	return crowd[i].Name >= needle
 })
-if crowd[idx].Name == needle {
+if idx < len(crowd) && crowd[idx].Name == needle {
 	fmt.Println("Found:", idx, crowd[idx])
 } else {
-	fmt.Println("Found noting: ", idx)
+	fmt.Println("Found nothing")
 }
 ----
 
@@ -152,7 +153,7 @@ var t interface{}
 t = functionOfSomeType()
 switch t := t.(type) {
 default:
-    fmt.Printf("unexpected type %T", t)       // %T prints whatever type t has
+    fmt.Printf("unexpected type %T\n", t)     // %T prints whatever type t has
 case bool:
     fmt.Printf("boolean %t\n", t)             // t has type bool
 case int:
@@ -179,16 +180,18 @@ struct1, ok := varIface1.(structT)
 
 .decode json from a string into a map
 ----
-import encoding/json
+import "encoding/json"
 var result map[string]interface{}
-var result []interface{}
-var result []CustomStruct
-json.NewDecoder(jsonString).Decode(&result)
+// or: var result []interface{}
+// or: var result []CustomStruct
+err := json.Unmarshal([]byte(jsonString), &result)
+---
+err := json.NewDecoder(strings.NewReader(jsonString)).Decode(&result)
 ----
 
 .decode json example
 ----
-import encoding/json
+import "encoding/json"
 type findMntStruct struct {
 	Filesystems  []fsStruct      `json:"filesystems"`
 }
@@ -200,14 +203,14 @@ type fsStruct struct {
 }
 cmd := exec.Command("/bin/findmnt", "-J", "/mnt/sda")
 out, err := cmd.Output()
-if err == nil {
-	var result findMntStruct
-	err := json.Unmarshal(out, &result)
-	fmt.Println(result.Filesystems[0].Source)
-}
+errExit(err)
+var result findMntStruct
+err = json.Unmarshal(out, &result)
+errExit(err)
+fmt.Println(result.Filesystems[0].Source)
 ----
 
-.encode string to json with pretty printing
+.encode a variable to json with pretty printing
 ----
 j, err := json.MarshalIndent(ti, "", "\t")
 jStr := string(j)
@@ -223,7 +226,8 @@ jStr := string(j)
 
 .parse toml list into slice
 ----
-conf, err := toml.Load("example.toml")
+import "github.com/pelletier/go-toml"
+conf, err := toml.LoadFile("example.toml")
 confStep := conf.Get("section").(*toml.Tree)
 iSlice := confStep.Get("item").([]interface{})
 sSlice := make([]string, len(iSlice))
@@ -234,7 +238,7 @@ for i := range iSlice {
 
 .check if toml file has fields
 ----
-conf, err := toml.Load("example.toml")
+conf, err := toml.LoadFile("example.toml")
 conf.Has("example_section")
 conf.HasPath([]string{"example_section", "value"})
 ----
@@ -275,7 +279,7 @@ for {
 type Data struct {
 	Name string `json:"name"`
 }
-content, err := ioutil.ReadFile("./config.json")
+content, err := os.ReadFile("./config.json")
 var payload Data
 err = json.Unmarshal(content, &payload)
 ----
@@ -297,18 +301,24 @@ rows := [][]interface{}{}
 for scanner.Scan() {
 	rows = append(rows, []interface{}{val1, val2})
 	if len(rows) > 1048576 {
-		copyCount, err := conn.CopyFrom(ctx,
-			pgx.Identifier{"table_1"},
-			[]string{"col1", "col2"},
-			pgx.CopyFromRows(rows),
-		)
-		errExit(err)
+		insertRows(ctx, conn, rows)
 		rows = [][]interface{}{}
 	}
 }
+insertRows(ctx, conn, rows)	// insert remaining rows
+
+func insertRows(ctx context.Context, conn *pgxpool.Pool,
+	rows [][]interface{}) {
+	_, err := conn.CopyFrom(ctx,
+		pgx.Identifier{"table_1"},
+		[]string{"col1", "col2"},
+		pgx.CopyFromRows(rows),
+	)
+	errExit(err)
+}
 ----
 
-.bulk insert (2x slow as CopyFrom)
+.bulk insert (2x slower than CopyFrom)
 ----
 import (
 	"github.com/jackc/pgx/v5"
@@ -323,10 +333,11 @@ for scanner.Scan() {
 	q := `INSERT INTO hashes (col1, col2) VALUES ($1, $2);`
 	batch.Queue(q, val1, val2)
 	if batch.Len() > 1048576 {
-		br := conn.SendBatch(ctx, batch)
-		err = br.Close()
+		err = conn.SendBatch(ctx, batch).Close()
 		errExit(err)
 		batch = &pgx.Batch{}
 	}
 }
+err = conn.SendBatch(ctx, batch).Close()	// insert remaining rows
+errExit(err)
 ----

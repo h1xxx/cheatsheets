@@ -19,8 +19,7 @@
 %v		struct values
 %#v		struct with field names and struct type
 %+v		struct with field names
-%h		all error info
-%w		to wrap an error
+%w		wrap an error (only in fmt.Errorf)
 ----
 
 .print to standard error (stderr)
@@ -50,7 +49,7 @@ str1 += os.Args[1]
 
 .concatenate strings, efficient way without garbage collection after each step
 ----
-strings.Join(str1, os.Args[1:], " ")
+strings.Join(os.Args[1:], " ")
 ----
 
 .split strings in variable based on a separator
@@ -58,9 +57,9 @@ strings.Join(str1, os.Args[1:], " ")
 strings.Split(str_data1, "\n")
 ----
 
-.convert string to int64 to string with base 10
+.convert string to int64 with base 10
 ----
-i, _ := strconv.ParseInt(s, 10, 64)
+i, err := strconv.ParseInt(s, 10, 64)
 ----
 
 .strip all whitespace chars
@@ -73,12 +72,12 @@ line = strings.Join(strings.Fields(line),"")
 s = strings.Trim(s, ".")
 ----
 
-.remove characters at the beginning of a string
+.remove a prefix from the beginning of a string
 ----
 s = strings.TrimPrefix("abcdef", "abc")
 ----
 
-.remove redundant repeated characters (squeeze)
+.replace repeated whitespace chars with one tab (squeeze)
 ----
 strings.Join(strings.Fields(line), "\t")
 ----
@@ -106,7 +105,7 @@ reqXml = re.ReplaceAllString(reqXml, `${1}new_string${2}`)
 
 .remove trailing and leading punctuation from string
 ----
-word = str.Trim(word, "!\"#$%&'()*+,-./:;?@[\\]^_`{|}~")
+word = strings.Trim(word, "!\"#$%&'()*+,-./:;?@[\\]^_`{|}~")
 ----
 
 .check if regex matches the string
@@ -115,13 +114,13 @@ re := regexp.MustCompile(`^XBT[0-9]{3}[-d]{1,2}`)
 isMatching := re.MatchString(fullString)
 ----
 
-.extract a matching string from  regex
+.extract a matching string from regex
 ----
 re := regexp.MustCompile(`^XBT[0-9]{3}[-d]{1,2}`)
 partString := re.FindString(fullString)
 ----
 
-.replace a character at a specific index in a string
+.replace a character at a specific index in a string (ascii only)
 ----
 func replaceAtIndex(s string, newChar rune, idx int) string {
 	return s[:idx] + string(newChar) + s[idx+1:]
@@ -156,7 +155,7 @@ s := string(hexDec)
 
 .convert bool to string
 ----
-s, err = strconv.FormatBool(b)
+s := strconv.FormatBool(b)
 ----
 
 .convert string to uint32
@@ -167,7 +166,7 @@ u32 = uint32(u64)
 
 .convert string to uint64
 ----
-u64, err := strconv.ParseUint(s, 10, 32)
+u64, err := strconv.ParseUint(s, 10, 64)
 ----
 
 .convert string to os.FileMode
@@ -183,12 +182,12 @@ myReader := strings.NewReader(someString)
 
 .convert int to string
 ----
-s := strconv.Itoa(123))
+s := strconv.Itoa(123)
 ----
 
 .convert int64 to string with base 10
 ----
-i :=strconv.FormatInt(int64(123), 10)
+s := strconv.FormatInt(int64(123), 10)
 ----
 
 .convert bytes from a file to a string
@@ -211,15 +210,10 @@ i, err := strconv.Atoi("1")
 f, err := strconv.ParseFloat(s, 64)
 ----
 
-.convert integer to string
-----
-s := strconv.Itoa(123)
-----
-
 .parse a space separated string with elements inside quotes
 ----
-import encoding/csv
-s := `"CC=musl-gcc -static" CLFAGS=-O2`
+import "encoding/csv"
+s := `"CC=musl-gcc -static" CFLAGS=-O2`
 r := csv.NewReader(strings.NewReader(s))
 r.Comma = ' '
 fields, err := r.Read()
@@ -228,7 +222,7 @@ fields, err := r.Read()
 .read and parse integer from a string line (/proc/meminfo example)
 ----
 var val int
-i, err := fmt.Sscanf(scanner.Text(), "MemAvailable: %d kB", &val)
+_, err := fmt.Sscanf(scanner.Text(), "MemAvailable: %d kB", &val)
 ----
 
 .convert bytes to hex string
@@ -238,12 +232,12 @@ hex.EncodeToString(bytesArr)
 
 .convert hex string to bytes slice
 ----
-hex.DencodeString(hexString)
+b, err := hex.DecodeString(hexString)
 ----
 
 .convert integer to hex
 ----
-func intToStr(i int64) (string, error) {
+func intToHex(i int64) (string, error) {
         buf := new(bytes.Buffer)
         err := binary.Write(buf, binary.BigEndian, i)
         if err != nil {
@@ -270,7 +264,7 @@ fmt.Printf("Rune: %U\n", '\a')
 ----
 res := strings.Contains(str, substr)
 ---
-matched, _ := regexp.MatchString("substr1", "str1")
+matched, _ := regexp.MatchString(substr, str)
 ---
 re = regexp.MustCompile(substr)
 res = re.MatchString(str)
@@ -289,14 +283,14 @@ c := strings.Count(str, substr)
 
 .check if rune is a letter
 ----
-unicode.IsLetter("a")
+unicode.IsLetter('a')
 ----
 
-.check if rune has only digits
+.check if string has only digits
 ----
 func hasOnlyDigits(s string) bool {
         for _, r := range s {
-                if !unicode.IsNumber(r) {
+                if !unicode.IsDigit(r) {
                         return false
                 }
         }
@@ -306,15 +300,16 @@ func hasOnlyDigits(s string) bool {
 
 .check if string starts with a letter
 ----
-unicode.IsLetter(rune(stringVar[0]))
+r, _ := utf8.DecodeRuneInString(stringVar)
+unicode.IsLetter(r)
 ----
 
-.check if string is a symbol or punctuation
+.check if rune is a symbol or punctuation
 ----
 unicode.IsSymbol(r) || unicode.IsPunct(r)
 ----
 
-.check if byte array is a valid string
+.check if byte array is a valid utf-8 string
 ----
 import "unicode/utf8"
 str := []byte("Hello, world!")
@@ -357,7 +352,7 @@ r >= 'a' && r <= 'z'
 
 == misc
 
-.check if char is ascii
+.check if string is ascii
 ----
 func isASCII(s string) bool {
     for i := 0; i < len(s); i++ {

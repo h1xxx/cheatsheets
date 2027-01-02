@@ -7,17 +7,21 @@
 ip := net.ParseIP("192.0.2.2")
 ----
 
-.get hostname from IP addresss
+.get hostnames from IP address
 ----
-host, err := net.LookupAddr("50.62.227.1")
+hosts, err := net.LookupAddr("50.62.227.1")
 ----
 
 .loop through packets
 ----
-fh, _ = pcap.OpenOffline(pcapFile)
+import (
+	"github.com/google/gopacket"
+	"github.com/google/gopacket/pcap"
+)
+fh, err := pcap.OpenOffline(pcapFile)
 defer fh.Close()
-pcap := gopacket.NewPacketSource(fh, fh.LinkType())
-for packet := range pcap.Packets() {
+src := gopacket.NewPacketSource(fh, fh.LinkType())
+for packet := range src.Packets() {
 	fmt.Println(packet.String())
 }
 ----
@@ -43,24 +47,23 @@ func ipIntToString(ip uint32) string {
 
 .convert dotted IP address to decimal
 ----
-func ipv4ToInt(IPv4Addr string) int32 {
+func ipv4ToInt(IPv4Addr string) uint32 {
         bits := strings.Split(IPv4Addr, ".")
         b0, _ := strconv.Atoi(bits[0])
         b1, _ := strconv.Atoi(bits[1])
         b2, _ := strconv.Atoi(bits[2])
         b3, _ := strconv.Atoi(bits[3])
-        var sum int32
-        sum += int32(b0) << 24
-        sum += int32(b1) << 16
-        sum += int32(b2) << 8
-        sum += int32(b3)
+        var sum uint32
+        sum += uint32(b0) << 24
+        sum += uint32(b1) << 16
+        sum += uint32(b2) << 8
+        sum += uint32(b3)
         return sum
 }
 ---
-ip := net.ParseIP(start)
 func ipv4ToInt(IPv4Addr net.IP) *big.Int {
         IPv4Int := big.NewInt(0)
-        IPv4Int.SetBytes(IPv4Addr)
+        IPv4Int.SetBytes(IPv4Addr.To4())
         return IPv4Int
 }
 ----
@@ -68,26 +71,25 @@ func ipv4ToInt(IPv4Addr net.IP) *big.Int {
 .convert IP in decimal to dotted notation
 ----
 func IntToIpv4(intipv4 *big.Int) net.IP {
-	ip := intipv4.Bytes()
-	var a net.IP = ip[2:6]
-	return a
+	return net.IP(intipv4.FillBytes(make([]byte, 4)))
 }
 ----
 
 .create a map with ip addresses
 ----
-import net/netip
-blacklistIPs = make(map[netip.Addr]bool)
+import "net/netip"
+blacklistIPs := make(map[netip.Addr]bool)
 ip, err := netip.ParseAddr("10.0.0.1")
 blacklistIPs[ip] = true
 ----
 
-.convert ip adrress from net.ip to netip.addr
+.convert ip address from net.IP to netip.Addr
 ----
-ip, ok := netip.AddrFromSlice(ip)
+addr, ok := netip.AddrFromSlice(ip)
+addr = addr.Unmap()	// ::ffff:10.0.0.1 -> 10.0.0.1
 ----
 
-.convert netip.addr to net.IP
+.convert netip.Addr to net.IP
 ----
 addr, err := netip.ParseAddr("10.0.0.1")
 s := addr.AsSlice()
@@ -96,7 +98,7 @@ ip := net.IP(s)
 
 .split ip and port from network address
 ----
-host, port, err = net.SplitHostPort("[2607:f8b0:4006:800::200e]:443")
+host, port, err := net.SplitHostPort("[2607:f8b0:4006:800::200e]:443")
 ----
 
 

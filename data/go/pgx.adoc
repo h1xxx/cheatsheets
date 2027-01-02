@@ -4,7 +4,9 @@
 
 .check if table exists
 ----
-func tableExists(ctx context.Context, conn *pgx.Conn, tableName string) (bool, error) {
+import "github.com/jackc/pgx/v5"
+func tableExists(ctx context.Context, conn *pgx.Conn,
+        tableName string) (bool, error) {
         var n int64
         err := conn.QueryRow(ctx,
                 "select 1 from information_schema.tables where table_name = $1",

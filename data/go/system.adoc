@@ -5,7 +5,7 @@
 .run a command and save its standard output
 ----
 cmd := exec.Command("ls", "-l", "-R")
-        stdout, err := cmd.Output()
+stdout, err := cmd.Output()
 ----
 
 .run a command and print its standard output and error
@@ -18,19 +18,21 @@ cmd.Run()
 
 .catch a signal
 ----
-import "os/signal" "syscall"
+import (
+	"os/signal"
+	"syscall"
+)
 sigCh := make(chan os.Signal, 2)
-        signal.Notify(sigCh,
-                syscall.SIGHUP,
-                syscall.SIGINT,
-                syscall.SIGTERM,
-                syscall.SIGQUIT)
-        go func() {
-                sig := <-sigCh
-                fmt.Println("signal caught:", sig)
-                fmt.Println("xxxxxxxxxxxxxxxxxxxxxxxxxxxxx")
-                os.Exit(1)
-        }()
+signal.Notify(sigCh,
+	syscall.SIGHUP,
+	syscall.SIGINT,
+	syscall.SIGTERM,
+	syscall.SIGQUIT)
+go func() {
+	sig := <-sigCh
+	fmt.Println("signal caught:", sig)
+	os.Exit(1)
+}()
 ----
 
 .get exit status of executed command
@@ -44,12 +46,13 @@ if exitNot0 {
 
 .start a command and then kill it with stdout and stderr in separate vars
 ----
-cmd := exec.Command("unzip")
+cmd := exec.Command("sleep", "60")
 var outb, errb bytes.Buffer
 cmd.Stdout = &outb
 cmd.Stderr = &errb
 err := cmd.Start()
-err = cmd.Process.Kill() ||  err := cmd.Wait()
+err = cmd.Process.Kill()
+err = cmd.Wait()	// returns "signal: killed"
 ----
 
 .send a signal to a process
@@ -57,16 +60,16 @@ err = cmd.Process.Kill() ||  err := cmd.Wait()
 err = cmd.Process.Signal(syscall.SIGINT)
 ----
 
-.get a running process residual memory (RSS)
+.get current process resident memory (RSS) in kB
 ----
 func getProcessMem() int {
         file := fmt.Sprintf("/proc/%d/smaps", syscall.Getpid())
         b, _ := os.ReadFile(file)
-        lines := str.Split(string(b), "\n")
+        lines := strings.Split(string(b), "\n")
         var mem int
         for _, line := range lines {
-                if str.HasPrefix(line, "Rss:") {
-                        fields := str.Fields(line)
+                if strings.HasPrefix(line, "Rss:") {
+                        fields := strings.Fields(line)
                         rss, _ := strconv.Atoi(fields[1])
                         mem += rss
                 }
@@ -75,9 +78,9 @@ func getProcessMem() int {
 }
 ----
 
-.get a running process memory (verify if faster)
+.get a running process proportional memory (PSS) in MB
 ----
-getMemUsed(pid int) float64 {
+func getMemUsed(pid int) float64 {
         f, _ := os.Open(fmt.Sprintf("/proc/%d/smaps", pid))
         defer f.Close()
         res := uint64(0)
@@ -107,29 +110,17 @@ fmt.Println(user.Uid, user.Gid, user.Username, user.HomeDir)
 
 .find number of cpus (nproc)
 ----
-import runtime
+import "runtime"
 fmt.Println(runtime.NumCPU())
 ----
 
-.exec a command from a string
+.exec a command from a string (quotes are not supported)
 ----
 func run(command string) error {
-	bin, args := splitCmd(command)
-	cmd := exec.Command(bin, args...)
+	args := strings.Fields(command)
+	cmd := exec.Command(args[0], args[1:]...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
-	err := cmd.Run()
-	return err
-}
-func splitCmd(command string) (bin string, args []string) {
-	l := strings.Split(command, " ")
-	for i, arg := range l {
-		if i == 0 {
-			bin = arg
-			continue
-		}
-		args = append(args, arg)
-	}
-	return
+	return cmd.Run()
 }
 ----

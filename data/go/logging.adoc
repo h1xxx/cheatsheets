@@ -24,7 +24,7 @@ func (writer logWriter) Write(bytes []byte) (int, error) {
 }
 ----
 
-.define logger package with structured loging
+.define logger package with structured logging
 ----
 package logger
 import (
@@ -53,7 +53,7 @@ logger.ErrorLogger.Error("error message", "err", someError)
 type logWriter struct {
 }
 func (writer logWriter) Write(bytes []byte) (int, error) {
-	dt := time.Now().UTC().Format("2006-01-02T15:04:05.999Z")
+	dt := time.Now().UTC().Format("2006-01-02T15:04:05.000Z")
 	return fmt.Print(dt + " [DEBUG] " + string(bytes))
 }
 func main() {

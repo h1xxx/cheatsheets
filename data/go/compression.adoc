@@ -5,7 +5,7 @@
 .decompress a deflate compressed string (RFC 1951)
 ----
 import "compress/flate"
-inflated, err := ioutil.ReadAll(flate.NewReader(bytes.NewReader(binMessage)))
+inflated, err := io.ReadAll(flate.NewReader(bytes.NewReader(binMessage)))
 ----
 
 
@@ -27,6 +27,6 @@ func readZstd(fd io.Reader) error {
                 i++
         }
 
-        return nil
+        return scanner.Err()
 }
 ----

@@ -5,7 +5,7 @@
 .create or open and clear a file
 ----
 fd, err := os.OpenFile("/tmp/x.txt", os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0644)
-defer file.Close()
+defer fd.Close()
 ----
 
 .write a string to a file fast
@@ -20,7 +20,7 @@ _, err = io.Copy(fd, strings.NewReader("text"))
 .write a byte array to a file
 ----
 byteArray := []byte("to be written to a file\n")
-err := ioutil.WriteFile("file.txt", byteArray, 0640)
+err := os.WriteFile("file.txt", byteArray, 0640)
 ----
 
 .create an empty file
@@ -35,7 +35,7 @@ err = os.Symlink(targetStr, symlinkStr)
 
 .create a hard link
 ----
-err = os.Link(targetStr, symlinkStr)
+err = os.Link(targetStr, linkStr)
 ----
 
 .file open flags
@@ -50,7 +50,7 @@ O_SYNC   int = syscall.O_SYNC		open for synchronous I/O
 O_TRUNC  int = syscall.O_TRUNC		clear the file when opened
 ----
 
-.get a filename from  path
+.get a filename from path
 ----
 filepath.Base("/foo/bar/baz.c")
 ----
@@ -76,7 +76,7 @@ files, err := os.ReadDir(".")
 name := files[0].Name()
 ----
 
-.get a list of files base on glob expression
+.get a list of files based on glob expression
 ----
 files, err := filepath.Glob("/var/log/20[0-9][0-9]-[0-9][0-9]-[0-9][0-9].log")
 ---
@@ -86,12 +86,6 @@ files, err := filepath.Glob("/home/user/*.txt")
 .get a path for the home dir
 ----
 homeDir, err := os.UserHomeDir()
-----
-
-.check if file is a directory
-----
-info, err := os.Stat(<filename>)
-info.IsDir()
 ----
 
 .check if file exists
@@ -108,16 +102,11 @@ func fileExists(file string) bool {
 .check if file is a dir
 ----
 func pathIsDir(path string) bool {
-	file, err := os.Open(path)
+	info, err := os.Stat(path)
 	if err != nil {
 		return false
 	}
-	defer file.Close()
-	fileInfo, err := file.Stat()
-	if fileInfo.IsDir() {
-		return true
-	}
-	return false
+	return info.IsDir()
 }
 ----
 
@@ -126,12 +115,9 @@ func pathIsDir(path string) bool {
 func fileIsEmpty(file string) (bool, error) {
         fi, err := os.Stat(file)
         if err != nil {
-            return false, err
+                return false, err
         }
-        if fi.Size() == 0 {
-                return true
-        }
-        return false
+        return fi.Size() == 0, nil
 }
 ----
 
@@ -160,7 +146,7 @@ linfo.Mode() & os.ModeSymlink == os.ModeSymlink
 .check if a file is a symbolic link to a dir
 ----
 linfo, _ := os.Lstat("file1")
-info, _ := os.Stat("test_link_file")
+info, _ := os.Stat("file1")
 linfo.Mode() & os.ModeSymlink == os.ModeSymlink && info.IsDir()
 ----
 
@@ -184,7 +170,7 @@ fmt.Printf("General Info: %d\n", info.Sys())
 
 .get file owner and group info
 ----
-import syscall
+import "syscall"
 info, err := os.Stat("file")
 stat := info.Sys().(*syscall.Stat_t)
 uid := stat.Uid
@@ -193,13 +179,16 @@ gid := stat.Gid
 
 .get uid/gid for a user/group string
 ----
-uid := user.Lookup("root")
-gid := user.LookupGroup("root")
+import "os/user"
+u, err := user.Lookup("root")
+g, err := user.LookupGroup("root")
+uid, err := strconv.Atoi(u.Uid)
+gid, err := strconv.Atoi(g.Gid)
 ----
 
 .set owner of the file
 ----
-os.Chown("file1.txt", uid, gid)
+err = os.Chown("file1.txt", uid, gid)
 ----
 
 .get a file's mime type
@@ -207,17 +196,17 @@ os.Chown("file1.txt", uid, gid)
 import "net/http"
 fd, err := os.Open("file.txt")
 buff := make([]byte, 512)
-_, err = fd.Read(buff)
-mime := http.DetectContentType(buff)
+n, err := fd.Read(buff)
+mime := http.DetectContentType(buff[:n])
 ----
 
-.check if file is a text file
+.check if file is a text file (utf-8)
 ----
 import "unicode/utf8"
 fd, err := os.Open("file.txt")
 buff := make([]byte, 8192)
-_, err = fd.Read(buff)
-valid := utf8.Valid(buff)
+n, err := fd.Read(buff)
+valid := utf8.Valid(buff[:n])	// false if a char is cut at the end of buff
 ----
 
 .check if dir/file is writable
@@ -234,6 +223,9 @@ func walkDir(rootDir string) ([]string, error) {
 	var names []string
 	err := filepath.Walk(rootDir,
 		func(path string, linfo os.FileInfo, err error) error {
+			if err != nil {
+				return err
+			}
 			if !linfo.IsDir() {
 				names = append(names, path)
 			}
@@ -283,10 +275,10 @@ func filesEqual(file1, file2 string) bool {
 	if !(fileExists(file1) && fileExists(file2)) {
 		return false
 	}
-	f1, err := ioutil.ReadFile(file1)
-	errExit(err, "can'r read file:\n  "+file1)
-	f2, err := ioutil.ReadFile(file2)
-	errExit(err, "can'r read file:\n  "+file2)
+	f1, err := os.ReadFile(file1)
+	errExit(err)
+	f2, err := os.ReadFile(file2)
+	errExit(err)
 	return bytes.Equal(f1, f2)
 }
 ----
@@ -322,7 +314,7 @@ err = cmd.Wait()
 
 .list files in an embedded filesystem
 ----
-import io/fs
+import "io/fs"
 fmt.Println(fs.WalkDir(FS, ".",
                 func(path string, d fs.DirEntry, err error) error {
                         errExit(err)

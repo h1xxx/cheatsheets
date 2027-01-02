@@ -6,15 +6,14 @@
 ----
 input := bufio.NewScanner(os.Stdin)
 for input.Scan() {
-fmt.Println(input.Text())
+	fmt.Println(input.Text())
 }
 ----
 
-.press any key to continue
+.press enter to continue
 ----
-fmt.Println("press any key to continue...")
-var b []byte = make([]byte, 1)
-os.Stdin.Read(b)
+fmt.Println("press enter to continue...")
+bufio.NewReader(os.Stdin).ReadString('\n')
 ----
 
 
@@ -37,17 +36,19 @@ f.Close()
 .read lines from a file in a stream (fast)
 ----
 fd, err := os.Open(arg)
-rd := bufio.NewReaderSize(fd, 32)
+rd := bufio.NewReaderSize(fd, 64*1024)
 for {
-	lineBin, notLoadedFully, err := rd.ReadLine()
+	lineBin, isPrefix, err := rd.ReadLine()
 	if err != nil {
 		if err == io.EOF {
 			break
 		}
 		log.Fatalf("read file line error: %v", err)
-		return
 	}
-	fmt.Println(string(lineBin))
+	fmt.Print(string(lineBin))
+	if !isPrefix {	// true when the line is longer than the buffer
+		fmt.Println()
+	}
 }
 ----
 

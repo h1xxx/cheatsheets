@@ -9,7 +9,7 @@ go build file1.go
 
 .download deps and build with vendor directory
 ----
-go mod tidy -go=1.18
+go mod tidy
 go mod vendor
 go build -mod=vendor
 ----
@@ -30,41 +30,45 @@ CGO_ENABLED=0 go build -ldflags "-w -s"
 
 .format go file according to standard format
 ----
-gofmt file1.go
+gofmt -w file1.go
 ----
 
-.remove unnencessary import and add missing ones
+.remove unnecessary imports and add missing ones
 ----
-goimports file1.go
+goimports -w file1.go
 ----
 
 .linters
 ----
-go vet/go lint/staticcheck
+go vet ./...
+staticcheck ./...
+golangci-lint run
 ----
 
 
 == repos
 
-.get a binary with source code from git repo
+.build and install a binary from git repo
 ----
-go get gopl.io/ch1/helloworld
+go install gopl.io/ch1/helloworld@latest
 ----
 
 .get goimports command
 ----
-go get golang.org/x/tools/cmd/goimports
+go install golang.org/x/tools/cmd/goimports@latest
 ----
 
 .add a module to the project
 ----
-<< import toml "github.com/pelletier/go-toml" >>
-go mod init toml
+go mod init <project name>	# only if go.mod does not exist
+go get github.com/pelletier/go-toml
+---
+# add all modules imported in source code
 go mod tidy
 ----
 
 .download source code
 ----
-go mod download
-github.com/bettercap/bettercap@v0.0.0-20210417153115-568c166fe1c9
+go mod download \
+	github.com/bettercap/bettercap@v0.0.0-20210417153115-568c166fe1c9
 ----
