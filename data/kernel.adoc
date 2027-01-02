@@ -27,7 +27,7 @@ insmod <modname>
 
 .unload the module from the memory
 ----
-rmmod <modmame>
+rmmod <modname>
 ----
 
 .list loaded modules
@@ -58,12 +58,12 @@ make O="/tmp" modules SUBDIRS=scripts
 make O="/tmp" modules SUBDIRS=drivers/net/ethernet/intel/igb
 ----
 
-.disable built-in kernel moduel at boot time in kernel parameters
+.disable built-in kernel module at boot time in kernel parameters
 ----
 module_to_blacklist.blacklist=yes
 ----
 
-.disable built-in kernel moduel at boot time in kernel parameters
+.disable built-in kernel module at boot time in kernel parameters
 ----
 initcall_blacklist=<module_to_blacklist>
 ----

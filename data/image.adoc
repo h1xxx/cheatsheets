@@ -13,12 +13,13 @@ ebook-convert file.pdf file.txt
 
 .convert ebook to html
 ----
-einfo -pp book.epub >> book.html
+ebook-convert book.epub book.html
 ----
 
 .read ebook in w3m
 ----
-einfo -pp book.epub | \w3m -T text/html
+ebook-convert book.epub /tmp/book.html
+w3m -T text/html /tmp/book.html
 ----
 
 
@@ -31,7 +32,7 @@ convert <src file> -print "Type: %m Size: %b Dims: %wx%h" /dev/null
 
 .change file format
 ----
-convert <src file> -append <dest file>
+convert <src file> <dest file>
 ----
 
 .resize image, reduce dimensions (create a thumbnail)

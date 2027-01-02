@@ -2,7 +2,7 @@
 
 == drm / video
 
-.list all video connections with a stauts
+.list all video connections with a status
 ----
 for p in /sys/class/drm/*/status; do
 	con=${p%/status}; echo -n "${con#*/card?-}: "; cat $p;
@@ -24,7 +24,7 @@ vainfo
 cat /sys/kernel/debug/dri/0/i915_capabilities
 ----
 
-.shoe display information
+.show display information
 ----
 cat /sys/kernel/debug/dri/0/i915_display_info
 ----
@@ -117,15 +117,15 @@ deallocvt 2
 
 .create a tty file
 ----
-mknod /dev/tty7 c 5 7
+mknod /dev/tty7 c 4 7
 ----
 
 .start xorg on tty5
 ----
-startx vt5
+startx -- vt5
 ----
 
-.display number of colorts supported by the terminal
+.display number of colors supported by the terminal
 ----
 tput colors
 ----

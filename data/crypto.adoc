@@ -28,7 +28,7 @@ gpg --list-secret-keys
 
 .list public keys in a keyring from a file
 ----
-gpg --list-keys --keyring
+gpg --list-keys --keyring <keyring path>
 ----
 
 .read armored gpg file
@@ -48,7 +48,7 @@ gpg --import --allow-secret-key-import --pinentry-mode loopback private.pgp
 
 .import public key from specific server
 ----
-gpg --keyserver hkp://keys.gnupg.net --recv-keys 0x45C642863355C545
+gpg --keyserver hkp://keys.openpgp.org --recv-keys 0x45C642863355C545
 ----
 
 .import trust database
@@ -83,7 +83,7 @@ gpg --export-ownertrust >otrust.txt
 
 .delete key from the main keyring
 ----
-gpg --delete--keys 0x45C642863355C545
+gpg --delete-keys 0x45C642863355C545
 gpg --delete-secret-keys 0x45C642863355C545
 gpg --delete-secret-and-public-key 0x45C642863355C545
 ----
@@ -183,7 +183,7 @@ openssl s_client -connect www.feistyduck.com:443
 .create a self-signed ssl certificate
 ----
 openssl req -nodes -newkey rsa:2048 -keyout name.key -x509 -days 3650 -out name.crt
-cat nick.cer nick.key > nick.pem
+cat name.crt name.key > name.pem
 ----
 
 .view certificate information from a cer file
@@ -257,7 +257,7 @@ openssl rand -base64 32
 ---
 cat /dev/random | base64 | head -c32
 ---
-tr -dc _A-Z-a-z-0-9 < /dev/urandom | head -c32
+tr -dc '_A-Za-z0-9' < /dev/urandom | head -c32
 ---
 strings /dev/urandom | grep -o '[[:alnum:]]' | head -n 30 | tr -d '\n'
 ----

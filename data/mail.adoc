@@ -13,10 +13,10 @@
 1 FETCH 1:4 RFC822	retrieves messages from 1 to 4
 1 CREATE "INBOX"	creates a mailbox with a specified name
 1 DELETE "INBOX"	deletes a mailbox
-1 RENAME "Box1""Box2"	renames a mailbox
+1 RENAME "Box1" "Box2"	renames a mailbox
 1 LSUB "" *		returns a subset of names from the set of names that
 			the user has declared as being active or subscribed
-1 UNSELECT INBOX	exits the selected mailbox
+1 UNSELECT		exits the selected mailbox
 1 FETCH <ID> all	retrieves data associated with a message in the mailbox
 1 CLOSE			removes all messages with the deleted flag set
 1 LOGOUT		closes the connection with the imap server
@@ -54,7 +54,7 @@ cat > smtp_user_enum.exp << EOF
 #!/usr/bin/expect
 set user [lindex \$argv 0]
 spawn telnet 10.10.1.1 25
-expect 'Connected'
+expect "Connected"
 send "EHLO mailserver.com\\n"
 expect 220
 send "VRFY \$user\\n"

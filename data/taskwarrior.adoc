@@ -79,15 +79,14 @@ task project: list
 .date and time abbreviations
 ----
 now		current date and time
-today		current date
-tom-1		today at 23:59:59
-eod		Current date with time 23:59:59
-sod		start of the next day, same as tomorrow
-tomorrow	tomorrow, same as sod
-yesterday	yesterday
+today		start of today, midnight
+eod		today, with time 23:59:59
+sod		start of today, same as today
+tomorrow	start of tomorrow, midnight
+yesterday	start of yesterday, midnight
 mon, tue	day of the week after today
 jan, feb	the specified month, 1st day
-soy		the next year, january 1st
+soy		start of the current year, january 1st
 eoy		this year, december 31st
 eom		the last day of the current month, with time 23:59:59
 1st, 2nd	the next nth day of the month

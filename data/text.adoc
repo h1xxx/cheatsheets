@@ -45,7 +45,7 @@ egrep "(BSD|linux)" file.txt
 
 .show lines with 3-letter words starting with 't' and ending with 'e'
 ----
-grep "t.e"
+grep '\<t.e\>' file.txt
 ----
 
 .show non-empty lines (\s matches any whitespace char)
@@ -221,7 +221,7 @@ join -t':' -v1 file1 file2
 
 .select output columns when joining files
 ----
-join -o '0,1.1,2.2' file1 file 2
+join -o '0,1.1,2.2' file1 file2
 # 0	the key field
 # 1.1	the first field of first file
 # 2.2	the second field of the second file
@@ -417,7 +417,7 @@ awk '/string1/{printf $0 RS}' RS='\n\n' file1.txt
 awk -F' ' '{l = $0; sub($1, "", l); print tolower($1) l}' file1.txt
 ----
 
-.calculate avarage from a space separated list of numbers
+.calculate average from a space separated list of numbers
 ----
 awk '{s += $1} END {print "avg:", s/NR}' RS=' ' file1.txt
 ----
@@ -492,7 +492,7 @@ awk '{$1=$2=""; print $0}' somefile
 awk 'NR==FNR{a[$0]=1;next}!a[$0]' file1 file2
 ----
 
-.calculate a sum of a column
+.calculate a sum of a column, divided by 1024 (e.g. bytes to kb)
 ----
 awk '{sum+=$2} END {print sum/1024}' file.txt
 ----
@@ -567,8 +567,7 @@ sed 's/.*magnet:/magnet:/'
 
 .delete non-ascii characters
 ----
-sed 's/[\128-\255]//g' file1.txt
----
+LC_ALL=C sed 's/[\x80-\xff]//g' file1.txt
 ----
 
 .delete non-printable characters
@@ -707,7 +706,7 @@ cut -b 1 file.txt
 cut -c 2,3 file.txt
 ----
 
-.revove last character
+.remove last character
 ----
 echo abc | rev | cut -c 2- | rev
 ----
@@ -840,7 +839,7 @@ echo 'f5dcc404943eba32' | fold -w2 | paste -sd':' -
 shuf file1
 ----
 
-.calculate avarage from a space separated list of numbers
+.calculate average from a space separated list of numbers
 ----
 seq 10 | jq -s add/length
 ----
@@ -872,12 +871,12 @@ comm -12 file1 file2
 printf "%x\n" 21
 ----
 
-.slit file into 3 chunks without splitting lines
+.split file into 3 chunks without splitting lines
 ----
 split -n l/3 file1.txt
 ----
 
-.slit file into chunks each with 1000 lines
+.split file into chunks each with 1000 lines
 ----
 split -l 1000 file1.txt
 ----

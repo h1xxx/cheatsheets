@@ -148,8 +148,8 @@ F<char>		move backward over the previous occurrence of the character
 ^b	    	move backward one screen
 ^d	    	move down half screen
 ^u	    	move up half screen
-^y	    	move one line down
-^e	    	move one line up
+^e	    	move one line down
+^y	    	move one line up
 ^l	    	redraws the screen
 ^r	    	redraws the screen removing deleted lines
 {, }		move to previous/next paragragh
@@ -172,7 +172,7 @@ o		open and put text in a new line below current line
 O		open and put text in a new line above current line
 u		undo last change
 U		undo all changes to the line
-R		redo undone changes
+<C-r>		redo undone changes
 .		repeat last change
 yiw		yank inner word (copy word under cursor, say "first").
 viwp		select "second", then replace it with "first".

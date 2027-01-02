@@ -4,7 +4,7 @@
 
 .connect to gps device
 ----
-gpsd /dev/usb/006/004 -F /var/run/gpsd.sock
+gpsd /dev/ttyUSB0 -F /var/run/gpsd.sock
 ----
 
 .misc commands

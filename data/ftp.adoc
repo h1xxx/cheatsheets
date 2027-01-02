@@ -25,7 +25,7 @@ lftp ftp.abc.com:~> login theuser
 
 .download all files from an ftp server
 ----
-wget -m --no-passive ftp://anonymous:anonymous@10.1.1.10
+wget -m --no-passive-ftp ftp://anonymous:anonymous@10.1.1.10
 ----
 
 .connect to ftp via openssl

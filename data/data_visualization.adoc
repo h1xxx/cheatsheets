@@ -10,7 +10,7 @@ gnuplot -p -e "set datafile separator ','; set xdata time; set timefmt '%Y-%m-%d
 
 == stats
 
-.aggregate data for column 2,3, sum from column 1, input and output w/o headers
+.aggregate data for columns 4,5, sum from column 1, input and output w/o headers
 ----
 mlr --hi --ho --tsv stats1 -a sum -f 1 -g 4,5 data.tsv
 ----

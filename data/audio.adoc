@@ -74,12 +74,12 @@ ffmpeg -f alsa -i sysdefault:CARD=MID -t 30 out.wav
 
 .capture from cd and compress to mp3
 ----
-arecord -f cd -t raw -d number_of_seconds | lame -x -r – out.mp3
+arecord -f cd -t raw -d number_of_seconds | lame -r - out.mp3
 ----
 
 .capture from cd and compress to ogg
 ----
-arecord -f cd -t raw | oggenc – -r -o out.ogg
+arecord -f cd -t raw | oggenc -r - -o out.ogg
 ----
 
 .set card 1 as the default in /etc/asound.conf

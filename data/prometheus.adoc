@@ -64,7 +64,7 @@ curl http://localhost:9090/api/v1/status/runtimeinfo
 curl http://localhost:9090/api/v1/status/config
 ----
 
-.glags (command-line flags)
+.flags (command-line flags)
 ----
 curl http://localhost:9090/api/v1/status/flags
 ----

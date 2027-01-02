@@ -58,7 +58,7 @@
 .libera irssi config
 ----
 /server add libera irc.eu.libera.chat
-/set irc.server.libera.addresses "irc.eu.libera.chatt/6697"
+/set irc.server.libera.addresses "irc.eu.libera.chat/6697"
 /set irc.server.libera.ssl on
 /set irc.server.libera.nicks "nick,nick2,nick3"
 /set irc.server.libera.username "user name"
@@ -66,8 +66,8 @@
 /set irc.server.libera.autoconnect on
 /set irc.server.libera.sasl_username "mynick"
 /set irc.server.libera.sasl_password "mypass"
-/set irc.server.freenode.command "/join #linux; /join ##security"
-/set irc.server.freenode.autojoin "#linux, ##security"
+/set irc.server.libera.command "/join #linux; /join ##security"
+/set irc.server.libera.autojoin "#linux, ##security"
 ----
 
 .ircnet config
@@ -127,7 +127,7 @@
 
 .when you receive an invite do:
 ----
-/presence accept login@jabbber.server.com
+/presence accept login@jabber.server.com
 ----
 
 .to join the room with your buddy, open the query window, send an invite and quit the conversation

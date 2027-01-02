@@ -4,7 +4,7 @@
 
 .recommended release compile flags
 ----
--Wall -Werror.
+-Wall -Werror
 ----
 
 .recommended dev compile flags
@@ -54,7 +54,7 @@ cmake -LAH
 .example build commands
 ----
 mkdir build
-meson --prefix=/usr
+meson setup --prefix=/usr build
 meson compile -C build
 meson install -C build --destdir "$pkgdir"
 ----

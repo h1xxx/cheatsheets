@@ -39,7 +39,7 @@ mpv --speed=1.005 --audio-pitch-correction=no
 
 .limits loud noise but also makes quiet noise louder
 ----
-mpv af=loudnorm
+mpv --af=loudnorm <file>
 ----
 
 .list all cards and connectors
@@ -49,7 +49,7 @@ mpv --drm-connector=help
 
 .limit youtube-dl resolution
 ----
-mpv -ytdl-format='bestvideo[height<=?1080]+bestaudio/best'
+mpv --ytdl-format='bestvideo[height<=?1080]+bestaudio/best'
 ----
 
 .play a video on a specific card and connector
@@ -132,14 +132,14 @@ ffmpeg -i in.avi -sseof 3 -c copy out.avi
 ffmpeg -ss 01:00:00 -to 01:32:00 -i in.mp4 -c copy out.mp4
 ----
 
-.convert git to avi
+.convert gif to avi
 ----
 convert in.gif tmp.png && ffmpeg -i tmp.png out.avi
 ----
 
-.extract video from a video file, last digit is a video stream
+.extract video-only stream from a video file
 ----
-ffmpeg -i video.mkv -map 0:v subs.srt
+ffmpeg -i video.mkv -map 0:v -c copy video_only.mkv
 ----
 
 .extract subtitles from a video file, last digit is a subtitle stream

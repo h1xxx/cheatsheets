@@ -20,7 +20,7 @@ check-support-status
 
 == upgrade
 
-.full updrade from a script
+.full upgrade from a script
 ----
 export DEBIAN_FRONTEND=noninteractive
 apt update

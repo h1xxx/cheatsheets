@@ -6,7 +6,7 @@
 ----
 vncviewer 10.64.64.1:5900
 ---
-vnc localhost::5900
+vncviewer localhost::5900
 ----
 
 .connect to vnc on virtual desktop number 1

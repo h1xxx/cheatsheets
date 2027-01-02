@@ -79,7 +79,7 @@ page.open(system.args[1], function()
 
 .a popular user-agent to use in requests
 ----
-ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/97.0.4692.99 Safari/537.36"
+ua="Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.8154.107 Safari/537.36"
 ----
 
 .google bot user agent
@@ -198,8 +198,8 @@ apachectl -M
 
 .unload (disable) and load (enable) apache modules
 ----
-a2dismod php7.1
-a2enmod php5.6
+a2dismod php8.4
+a2enmod php8.6
 ----
 
 
@@ -209,7 +209,7 @@ a2enmod php5.6
 ----
 sed 's@+@ @g;s@%@\\x@g' | xargs -0 printf "%b" | sed 's/\&amp;/\&/g'
 ---
-sed -e's/%\([0-9A-F][0-9A-F]\)/\\\\\x\1/g' | xargs echo -e | sed 's/\&amp;/\&/g'
+sed -e's/+/ /g' -e 's/%\([0-9A-Fa-f][0-9A-Fa-f]\)/\\\\\x\1/g' | xargs echo -e | sed 's/\&amp;/\&/g'
 ----
 
 .alias for decoding url into ascii - sed

@@ -83,14 +83,15 @@ electrum listunspent | jq '.[0].address' | xargs electrum getaddresshistory | jq
 
 .payment session example
 ----
+# the 'account' api was removed in bitcoin core 0.18, replaced by 'label'
 bitcoin-cli getnewaddress
-bitcoin-cli setaccount 13cayhdy4kNgVYxzdFzPw6p8dWzTKxxv7W tmp_acc
-bitcoin-cli listaccounts
+bitcoin-cli setlabel 13cayhdy4kNgVYxzdFzPw6p8dWzTKxxv7W tmp_acc
+bitcoin-cli listlabels
 bitcoin-cli getnewaddress tmp_acc_2
-bitcoin-cli getaccountaddress account_1
+bitcoin-cli getaddressesbylabel account_1
 bitcoin-cli getreceivedbyaddress 1GdhdHj6bLA7TN3V4cFxkXaTQqNcGmCJJd 0
 bitcoin-cli listtransactions
-bitcoin-cli getaddressesbyaccount "account_1"
+bitcoin-cli getaddressesbylabel "account_1"
 bitcoin-cli sendtoaddress xyz940259134588dfgdgjhreg 0.0001
 ----
 
@@ -106,16 +107,14 @@ bitcoin-cli sendtoaddress 16YjEemqct6sw3SMNMseJLXNdwLvJbPK4U  $(bitcoin-cli getb
 ----
 full	gets the block headers, the block bodies, and validates every
 	element from genesis block
-fast	gets the block headers, the block bodies, it processes no
-	transactions until current block - 64(*), then it gets a
-	snapshot state from a full node and goes like a full sync
-light	gets only the current state, to verify elements, it needs to
-	ask to full (archive) nodes for the corresponding tree leaves
+snap	(default) downloads a recent state snapshot and verifies it
+	against the chain of headers, then processes new blocks as
+	they arrive; 'fast' and 'light' modes were removed
 ----
 
 .start a console
 ----
-geth console --syncmode light
+geth console --syncmode snap
 ----
 
 .create an account

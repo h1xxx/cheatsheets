@@ -91,7 +91,7 @@ ssh-keyscan -t ed25519 host | ssh-keygen -lf -
 ----
 ssh host1 'cut -d" " -f1 <<< ${SSH_CLIENT}'
 ---
-ssh host1 'echo ${SSH_CONNECTION} | awk "{print $1}"'
+ssh host1 'echo ${SSH_CONNECTION} | awk "{print \$1}"'
 ----
 
 .remote port forwarded to host1 ('GatewayPorts yes' and modified Host header)
@@ -144,12 +144,12 @@ dropbearconvert openssh dropbear id_rsa id_rsa.dropbear
 
 .run rsync with ssh on a different port
 ----
-rsync -rvz -e 'ssh -p 2222' --progress
+rsync -rvz -e 'ssh -p 2222' --progress src/ user@host:/dst/
 ----
 
 .copy multiple files from a remote host
 ----
-rsync 'host://root/file1 file2' ./dir1
+rsync host:/root/file1 host:/root/file2 ./dir1
 ----
 
 
@@ -167,10 +167,10 @@ ssh -n -t root@host1 uptime
 
 .mount remote dir
 ----
-sshfs -p 22 host1://home/user1 user1_dir
+sshfs -p 22 host1:/home/user1 user1_dir
 ----
 
 .umount remote dir
 ----
-fusermount -u ws_bitt_hgst_12tb
+fusermount -u user1_dir
 ----

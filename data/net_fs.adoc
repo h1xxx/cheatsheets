@@ -2,7 +2,7 @@
 
 == samba
 
-.view samba shares with anonumous access
+.view samba shares with anonymous access
 ----
 smbclient -N -L //10.1.1.10
 ---

@@ -21,8 +21,8 @@ var    select whole table
 ----
 M-j    move item down
 M-k    move item up
-M-k    move item right
-M-k    move item l.eft
+M-l    move item right
+M-h    move item left
 ----
 
 .header keys
@@ -122,7 +122,7 @@ M-3 C-f		repeat command 3 times
 ----
 C-u 3 f		enter an 'f' character 3 times
 <DEL>		delete the character just before the cursor
-C-d		delete e character under the cursor
+C-d		delete a character under the cursor
 M-<DEL>		kill the word immediately before the cursor
 M-d		kill the next word after the cursor
 C-k		kill from the cursor position to end of line
